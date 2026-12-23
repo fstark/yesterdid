@@ -1,12 +1,17 @@
 import json
+import os
 import re
+import shutil
 import subprocess
 import sys
+import time
 from datetime import datetime
 from pathlib import Path
 
 import openpyxl
 import pytest
+
+from conftest import serving
 
 ROOT = Path(__file__).parent.parent
 MON, YESTERDAY, TODAY = "2026-12-21", "2026-12-22", "2026-12-23"
@@ -422,6 +427,63 @@ def test_works_offline(start, engine):
     app.context.set_offline(True)
     app.reload()
     assert app.day(YESTERDAY) == [("Acme", 2)]
+
+
+@pytest.fixture
+def installed(browsers, tmp_path):
+    """The app installed from a copy of the site, with a project logged, on an earlier week. Gives (page, publish)."""
+    for name in ("index.html", "style.css", "manifest.webmanifest", "sw.js", "release.py"):
+        shutil.copy(ROOT / name, tmp_path)
+    for name in ("js", "lang", "icons"):
+        shutil.copytree(ROOT / name, tmp_path / name)
+
+    def publish(release=True):
+        text = tmp_path / "lang" / "en.js"
+        text.write_text(text.read_text().replace("yesterday: 'Yesterday'", "yesterday: 'The day before'"))
+        if release:
+            subprocess.run([sys.executable, tmp_path / "release.py", "9.9.9"], check=True, capture_output=True)
+        else:  # a new worker, but a file that isn't the one it lists
+            worker = tmp_path / "sw.js"
+            worker.write_text(worker.read_text().replace("const VERSION = '", "const VERSION = 'x"))
+        for path in tmp_path.rglob("*.*"):  # or the server says "not modified" to a change within the same second
+            os.utime(path, (time.time() + 5,) * 2)
+        page.evaluate("navigator.serviceWorker.getRegistration().then(r => r.update()).catch(() => {})")
+
+    with serving(tmp_path) as address:
+        context = browsers("chromium").new_context(locale="en-GB", viewport={"width": 1280, "height": 820})
+        context.set_default_timeout(9000)
+        page = context.new_page()
+        page.goto(address)
+        page.fill("#find", "Acme")
+        page.press("#find", "Enter")
+        page.wait_for_function("navigator.serviceWorker.controller")
+        page.click("#prev")
+        yield page, publish
+        context.close()
+
+
+def test_updates_itself_and_carries_on(installed):
+    page, publish = installed
+    before = page.evaluate("[end, liveEntries().length]")
+    page.fill("#find", "typing")
+    publish()
+    page.wait_for_timeout(4500)
+    assert page.input_value("#find") == "typing"  # not while something is being typed
+    page.press("#find", "Escape")
+    page.locator("#message", has_text="Updated to version 9.9.9").wait_for()
+    assert page.evaluate("[end, liveEntries().length]") == before
+    page.click("#undo")
+    assert page.evaluate("liveEntries().length") == 0
+    assert page.locator("#back").is_hidden() and page.locator(".big h2").inner_text() == "The day before"
+
+
+def test_a_mixed_up_release_is_refused(installed):
+    page, publish = installed
+    publish(release=False)
+    page.wait_for_timeout(1500)
+    page.reload()
+    assert page.locator(".big h2").inner_text() == "Yesterday"
+    assert page.evaluate("liveEntries().length") == 1
 
 
 def test_the_release_is_stamped():

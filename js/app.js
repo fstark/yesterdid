@@ -182,6 +182,7 @@ $('find').addEventListener('input', ev => { query = ev.target.value.trim(); draw
 $('open-menu').addEventListener('click', () => {
   const { lastBackup } = data.settings;
   $('last-backup').textContent = lastBackup ? t('lastBackup', { day: longDay(lastBackup) }) : t('neverBackedUp');
+  $('version').textContent = t('version', { version: APP_VERSION });
   $('language').value = data.settings.language ?? '';
   $('menu').showModal();
 });
@@ -220,10 +221,15 @@ function checkDate() {
 }
 const readable = load();
 setLanguage(data.settings.language);
+if (carried) {
+  if (carried.end < end) end = carried.end;
+  undoable.push(...carried.undo);
+}
 refreshTiles();
 render();
 showBanner();
 if (!readable) say(t('unreadable'));
+else if (carried) say(t('updated', { version: APP_VERSION }));
 setInterval(checkDate, 30000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) checkDate(); });
 // Changed in another tab: take that version
@@ -237,13 +243,4 @@ window.addEventListener('storage', ev => {
 new ResizeObserver(() => { if (fit() !== count) render(); }).observe($('week'));
 navigator.storage?.persist?.(); // asks the browser not to clear the data when space runs low
 
-if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-  const hadOne = Boolean(navigator.serviceWorker.controller);
-  navigator.serviceWorker.register('sw.js');
-  document.addEventListener('visibilitychange', async () => { if (!document.hidden) (await navigator.serviceWorker.getRegistration())?.update().catch(() => {}); });
-  // A new version is ready: switch to it, but only while nobody is looking
-  let ready = false;
-  const reload = () => { if (ready && document.hidden) location.reload(); };
-  navigator.serviceWorker.addEventListener('controllerchange', () => { ready = hadOne; reload(); });
-  document.addEventListener('visibilitychange', reload);
-}
+watchForUpdates();

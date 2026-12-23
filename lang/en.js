@@ -36,5 +36,6 @@ const LANG_EN = {
   restoreText: 'The backup of {day} has {hours} in {count} projects. This device has {hoursHere}. You can still undo right after.',
   replace: 'Replace', restored: 'Backup restored.', badFile: 'This file isn’t a yesterdid backup.',
   saveFailed: 'Your last change could not be saved on this device. Make a backup now.',
+  updated: 'Updated to version {version}.', version: 'Version {version} (alpha)',
   unreadable: 'The saved data could not be read. A copy was kept aside; you can restore a backup from the menu.',
 };

@@ -2,12 +2,14 @@
 // Files going out and coming in: the Excel export, backups, and restoring one
 
 // On a tablet, through the share sheet; elsewhere, a download. Returns whether the file went out.
+let sending = false; // the share sheet is open
 async function sendFile(blob, name) {
   const file = new File([blob], name, { type: blob.type });
   if (matchMedia('(any-pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) {
+    sending = true;
     try { await navigator.share({ files: [file] }); return true; } catch (error) {
       if (error.name === 'AbortError') return false; // closed the share sheet
-    }
+    } finally { sending = false; }
   }
   const link = document.createElement('a');
   link.href = URL.createObjectURL(blob);

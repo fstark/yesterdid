@@ -1,4 +1,5 @@
 """Serves the app on this machine and opens it in Chromium and in WebKit (Safari's engine)."""
+import contextlib
 import functools
 import http.server
 import json
@@ -18,12 +19,18 @@ class Quiet(http.server.SimpleHTTPRequestHandler):
         pass
 
 
-@pytest.fixture(scope="session")
-def url():
-    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Quiet, directory=ROOT))
+@contextlib.contextmanager
+def serving(folder):
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Quiet, directory=folder))
     threading.Thread(target=server.serve_forever, daemon=True).start()
     yield f"http://127.0.0.1:{server.server_port}/"
     server.shutdown()
+
+
+@pytest.fixture(scope="session")
+def url():
+    with serving(ROOT) as address:
+        yield address
 
 
 @pytest.fixture(scope="session")

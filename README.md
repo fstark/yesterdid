@@ -40,10 +40,10 @@ There is nothing to build: open `index.html`, or run `python3 -m http.server` an
 | `js/panel.js` | The projects panel |
 | `js/files.js`, `js/xlsx.js` | Excel export, backup and restore |
 | `lang/` | The texts, one file per language |
-| `sw.js` | Offline use and new versions |
+| `sw.js`, `js/update.js` | Offline use, and switching to new versions by itself |
 | `mockups/` | The design mockups, for reference |
 
-Before pushing a change to the app, stamp the new version and run the tests:
+Before pushing a change to the app, make a new version and run the tests. Once pushed, installed apps switch to it by themselves:
 
 ```sh
 ./release.py

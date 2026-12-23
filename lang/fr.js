@@ -36,5 +36,6 @@ const LANG_FR = {
   restoreText: 'La sauvegarde du {day} contient {hours} sur {count} projets. Cet appareil contient {hoursHere}. On peut encore annuler juste après.',
   replace: 'Remplacer', restored: 'Sauvegarde restaurée.', badFile: 'Ce fichier n’est pas une sauvegarde yesterdid.',
   saveFailed: 'La dernière modification n’a pas pu être enregistrée sur cet appareil. Faire une sauvegarde maintenant.',
+  updated: 'Mis à jour : version {version}.', version: 'Version {version} (alpha)',
   unreadable: 'Les données enregistrées sont illisibles. Une copie a été mise de côté ; une sauvegarde peut être restaurée depuis le menu.',
 };
