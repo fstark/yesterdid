@@ -20,7 +20,11 @@ h2{margin:0;font-size:20px}
 .del{position:absolute;right:0;top:0;width:24px;height:18px;opacity:.55}
 .del:hover,.del:focus-visible{opacity:1}
 .grip{position:absolute;inset:auto 0 0;height:8px;cursor:ns-resize;touch-action:none}
-.block:hover .grip{background:#0003}
+@media(hover:hover){.block:hover .grip{background:#0003}}
 .over{outline:3px solid #3f7cff;outline-offset:-3px}
 @media(max-width:760px){.app{grid-template-columns:minmax(0,1fr)}.projects{grid-template-columns:repeat(2,minmax(0,1fr))}.wide{overflow-x:auto}}
 .marker{display:none;position:fixed;height:4px;border-radius:2px;background:#3f7cff;pointer-events:none;z-index:9}
+html{touch-action:manipulation}
+.project,.block{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.lifted{opacity:.35}
+.floating{position:fixed;z-index:8;margin:0;opacity:.85;pointer-events:none;box-shadow:0 10px 24px #0004}

@@ -27,13 +27,13 @@ const add = (project, day) => {
 // A negative px means blocks grow upwards, so dragging the edge up adds time.
 // Clicking a project adds it to defaultDay(), so dragging is never the only way.
 const projectList = () => PROJECTS.map((p, i) =>
-  `<button class="project p${i}" draggable="true" data-project="${i}" style="--c:${p.color}">${p.name}<small>${sum(e => e.project === i)}h</small></button>`).join('');
+  `<button class="project p${i}" data-project="${i}" style="--c:${p.color}">${p.name}<small>${sum(e => e.project === i)}h</small></button>`).join('');
 const blocks = (day, px) => entries.filter(e => e.day === day).map(e =>
-  `<div class="block p${e.project}" draggable="true" data-entry="${e.id}" data-px="${px}" style="--c:${PROJECTS[e.project].color};height:${e.hours * Math.abs(px)}px">
+  `<div class="block p${e.project}" data-entry="${e.id}" data-px="${px}" style="--c:${PROJECTS[e.project].color};height:${e.hours * Math.abs(px)}px">
     <span>${esc(PROJECTS[e.project].name)}</span><b>${e.hours}h</b>
     <button class="del" data-del="${e.id}" aria-label="Delete ${esc(PROJECTS[e.project].name)}, ${e.hours}h">×</button><div class="grip"></div></div>`).join('');
 
-let dragged = null, resizing = null;
+let dragged = null, resizing = null, press = null;
 const marker = document.body.appendChild(document.createElement('div'));
 marker.className = 'marker';
 const clearOver = () => {
@@ -70,26 +70,43 @@ function showMarker(zone, y) {
   Object.assign(marker.style, { display: 'block', left: box.left + 'px', width: box.width + 'px', top: edge - 2 + 'px' });
 }
 
-document.addEventListener('dragstart', ev => {
-  const el = ev.target.closest('[data-project],[data-entry]');
-  if (resizing || !el) return ev.preventDefault();
-  dragged = { ...el.dataset };
-  ev.dataTransfer.setData('text/plain', 'yesterdid');
-});
-document.addEventListener('dragover', ev => {
+// Dragging uses pointer events rather than the browser's own drag and drop, which needs a long press on an iPad.
+// A press only becomes a drag once it has moved a little, so taps still work everywhere.
+const root = document.documentElement;
+function startDrag(ev) {
+  const { el, x, y } = press;
+  // Settle anything still moving, so positions are worked out from where things really are
+  document.getAnimations().forEach(a => { if (a.effect.target?.closest('.day, .projects')) a.finish(); });
+  const box = el.getBoundingClientRect(), copy = el.cloneNode(true);
+  copy.classList.add('floating');
+  copy.inert = true;
+  Object.assign(copy.style, { left: box.left + 'px', top: box.top + 'px', width: box.width + 'px', height: box.height + 'px' });
+  for (const name of ['data-entry', 'data-project']) copy.removeAttribute(name);
+  document.body.append(copy);
+  el.classList.add('lifted');
+  // Under a finger, carry a tile just above it, so the finger and the tile don't hide the landing line
+  const lift = ev.pointerType === 'touch' && el.dataset.project !== undefined ? box.bottom - y + 24 : 0;
+  dragged = { project: el.dataset.project, entry: el.dataset.entry, el, copy, x, y: y + lift };
+  root.setPointerCapture(ev.pointerId); // stays put while the page is redrawn
+}
+const zoneAt = ev => document.elementFromPoint(ev.clientX, ev.clientY)?.closest('[data-day]');
+function moveDrag(ev) {
+  dragged.copy.style.transform = `translate(${ev.clientX - dragged.x}px,${ev.clientY - dragged.y}px) scale(1.04)`;
   clearOver();
-  const zone = ev.target.closest('[data-day]');
-  if (!zone || !dragged) return;
-  ev.preventDefault();
+  const zone = zoneAt(ev);
+  if (!zone) return;
   zone.classList.add('over');
   showMarker(zone, ev.clientY);
-});
-document.addEventListener('drop', ev => {
-  const zone = ev.target.closest('[data-day]');
-  if (!zone || !dragged) return;
-  ev.preventDefault();
+}
+function endDrag() {
+  dragged.copy.remove();
+  dragged.el.classList.remove('lifted');
+  dragged = press = null;
+  clearOver();
+}
+function drop(zone, y) {
   const day = +zone.dataset.day;
-  const { before, split } = dropSpot(zone, ev.clientY);
+  const { before, split } = dropSpot(zone, y);
   let entry;
   if (dragged.project !== undefined) {
     const count = entries.length;
@@ -110,25 +127,59 @@ document.addEventListener('drop', ev => {
     } else entries.splice(before ? entries.findIndex(e => e.id === +before.dataset.entry) : entries.length, 0, entry);
   }
   draw();
-});
-document.addEventListener('dragend', () => { dragged = null; clearOver(); });
+}
+// Letting go after a drag also counts as a click for the browser; ignore that one
+function swallowClick() {
+  // detail is 0 for clicks from the keyboard or from code, which must get through
+  const stop = ev => { if (ev.detail) { ev.stopPropagation(); ev.preventDefault(); } };
+  window.addEventListener('click', stop, { capture: true, once: true });
+  setTimeout(() => window.removeEventListener('click', stop, true));
+}
 
 document.addEventListener('pointerdown', ev => {
-  if (!ev.target.matches('.grip')) return;
-  const el = ev.target.closest('[data-entry]');
-  const entry = entries.find(e => e.id === +el.dataset.entry);
-  resizing = { entry, y: ev.clientY, hours: entry.hours, px: +el.dataset.px };
-  ev.preventDefault();
+  if (!ev.isPrimary || ev.button !== 0 || dragged || resizing) return;
+  const el = ev.target.closest('[data-project],[data-entry]');
+  if (!el) return;
+  if (ev.target.matches('.grip')) {
+    const entry = entries.find(e => e.id === +el.dataset.entry);
+    resizing = { entry, y: ev.clientY, hours: entry.hours, px: +el.dataset.px };
+    root.setPointerCapture(ev.pointerId);
+    ev.preventDefault();
+  } else press = { el, x: ev.clientX, y: ev.clientY };
 });
 document.addEventListener('pointermove', ev => {
-  if (!resizing) return;
-  const { entry, y, hours, px } = resizing;
-  const wanted = Math.round((hours + (ev.clientY - y) / px) / STEP) * STEP;
-  const room = 24 - dayTotal(entry.day) + entry.hours;
-  const next = Math.max(STEP, Math.min(wanted, room));
-  if (next !== entry.hours) { entry.hours = next; draw(); }
+  if (!ev.isPrimary) return;
+  if (resizing) {
+    const { entry, y, hours, px } = resizing;
+    const wanted = Math.round((hours + (ev.clientY - y) / px) / STEP) * STEP;
+    const room = 24 - dayTotal(entry.day) + entry.hours;
+    const next = Math.max(STEP, Math.min(wanted, room));
+    if (next !== entry.hours) { entry.hours = next; draw(); }
+    return;
+  }
+  if (press && !dragged && Math.hypot(ev.clientX - press.x, ev.clientY - press.y) > 5) startDrag(ev);
+  if (dragged) moveDrag(ev);
 });
-for (const type of ['pointerup', 'pointercancel']) document.addEventListener(type, () => { resizing = null; });
+document.addEventListener('pointerup', ev => {
+  if (!ev.isPrimary) return;
+  if (dragged) {
+    const zone = zoneAt(ev);
+    if (zone) drop(zone, ev.clientY);
+    endDrag();
+    swallowClick();
+  } else if (resizing) swallowClick();
+  press = resizing = null;
+});
+document.addEventListener('pointercancel', ev => {
+  if (!ev.isPrimary) return;
+  if (dragged) endDrag();
+  press = resizing = null;
+});
+document.addEventListener('keydown', ev => {
+  if (ev.key !== 'Escape' || !dragged) return;
+  ev.stopImmediatePropagation();
+  endDrag();
+});
 
 document.addEventListener('click', ev => {
   const el = ev.target.closest('[data-del],[data-project],[data-add],[data-sub],[data-pick]');

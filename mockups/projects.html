@@ -10,7 +10,9 @@
 body{--bg:light-dark(#d6eaff,#16263a);--soft:light-dark(#3f5a78,#a9c0d9);--card:light-dark(#ffffff80,#ffffff0d);--full:light-dark(#fff,#2a4059);font-family:ui-rounded,"SF Pro Rounded","Avenir Next",Avenir,sans-serif}
 h1{font-size:40px}
 .project{border-radius:14px;min-height:56px}
-.week{display:grid;grid-template-columns:repeat(6,minmax(96px,1fr)) minmax(170px,1.8fr);gap:10px}
+body{overflow-x:clip}
+.wide{overflow:visible}
+.week{display:grid;gap:10px}
 .day{display:flex;flex-direction:column;min-height:560px;border-radius:20px;background:var(--card);padding:14px 8px 8px}
 .yesterday{background:var(--full)}
 .day h2{font-size:15px;padding:0 6px}
@@ -26,7 +28,7 @@ h1{font-size:40px}
 .side .hint{margin:0}
 #today{flex:1;display:grid}
 #today .day{min-height:190px}
-@media(max-width:760px){.app{grid-template-columns:minmax(0,1fr)}.side{order:-1}}
+@media(max-width:700px){.app{grid-template-columns:minmax(0,1fr)}.side{display:contents}.projects{order:-3}#find{order:-2}.side .hint{order:-1}}
 .day{min-height:620px}
 #today .day{min-height:170px}
 .projects{display:flex;flex-direction:column;gap:6px;height:316px}
@@ -55,11 +57,12 @@ header{align-items:center}
 .dates button:hover:enabled{background:var(--full)}
 .dates button:disabled{opacity:.35;cursor:default}
 #prev,#next{width:44px;font-size:24px;line-height:1}
-#range{min-width:210px;padding:0 14px}
-#goto{position:absolute;left:50%;bottom:0;width:1px;height:1px;padding:0;border:0;opacity:0;pointer-events:none}
+.range{position:relative;display:grid;place-items:center;min-width:210px;height:44px;padding:0 14px;border-radius:12px;background:var(--card);font-weight:600}
+.range:hover{background:var(--full)}.range:focus-within{outline:3px solid #3f7cff}
+#goto{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;border:0;opacity:0;cursor:pointer}
 #back{height:44px;padding:0 16px;border-radius:12px;background:var(--ink);color:var(--bg);font-weight:600}
 #back[hidden]{display:none}
-@media(max-width:760px){.dates{margin-left:0}#range{min-width:190px}}
+@media(max-width:760px){.dates{margin-left:0}.range{min-width:170px}}
 #download{background:var(--ink);color:var(--full)}
 #download:disabled{opacity:.35;cursor:default}
 #export{height:44px;margin-left:auto;padding:0 18px;border-radius:12px;background:var(--card);font-weight:600}
@@ -71,22 +74,33 @@ header{align-items:center}
 .fields label{font-size:14px;color:var(--soft)}
 .fields input{display:block;width:100%;height:44px;margin-top:4px;padding:0 10px;border:1px solid var(--soft);border-radius:12px;background:none;color:var(--ink);font:inherit;font-size:16px}
 #summary{margin:16px 0 4px;font-weight:600}
-.lifted{opacity:.35}
 @media(prefers-reduced-motion:no-preference){
 .project,.day,.dates button,#export,.presets button{transition:background-color .15s,box-shadow .15s}
-.project:hover .name{transform:translateX(3px)}.name{transition:transform .15s}
-.star{transition:transform .2s cubic-bezier(.3,1.8,.5,1)}.star:hover{transform:scale(1.25)}
+@media(hover:hover){.project:hover .name{transform:translateX(3px)}.star:hover{transform:scale(1.25)}}.name{transition:transform .15s}
+.star{transition:transform .2s cubic-bezier(.3,1.8,.5,1)}
 dialog[open]{animation:rise .28s cubic-bezier(.3,1.3,.5,1)}
 dialog[open]::backdrop{animation:fade .2s}
 .marker{transition:top .1s,left .1s}
 }
 @keyframes rise{from{opacity:0;transform:translateY(24px) scale(.96)}}
 @keyframes fade{from{opacity:0}}
+/* Fingers need bigger targets than a mouse */
+@media(pointer:coarse){
+.project,.name,.star{height:44px;line-height:44px}.star{width:44px}
+.projects{height:344px}
+.block{padding:10px 6px 0 9px;line-height:17px}
+.block[style*="height:24px"]{padding:3px 36px 0 9px}
+.del{top:auto;bottom:0;width:36px;height:min(36px,100%);font-size:18px;opacity:.7}
+.grip{height:min(22px,40%);left:0;right:0}
+.block[style*="height:24px"] .grip{right:36px}
+.grip::after{content:"";position:absolute;left:calc(50% - 14px);top:3px;width:28px;height:4px;border-radius:2px;background:#0004}
+.block[style*="height:24px"] .grip::after{top:1px;height:2px}
+}
 </style>
 </head>
 <body>
 <nav class="mockbar"><span>Mockups, sample data, nothing is saved</span><a href="a2-right.html">A2b: Before</a><a href="projects.html" aria-current=page>Projects: search and stars</a></nav>
-<header><h1>yesterdid</h1><div class="dates"><button id="prev" aria-label="Previous 7 days">‹</button><button id="range" title="Go to a date"></button><input type="date" id="goto" aria-label="Go to a date" tabindex="-1"><button id="next" aria-label="Next 7 days">›</button></div><b id="total"></b><button id="back">Back to yesterday</button><button id="export">Export</button></header>
+<header><h1>yesterdid</h1><div class="dates"><button id="prev" aria-label="Earlier days">‹</button><div class="range"><span id="range"></span><input type="date" id="goto" aria-label="Go to a date"></div><button id="next" aria-label="Later days">›</button></div><b id="total"></b><button id="back">Back to yesterday</button><button id="export">Export</button></header>
 <main class="app">
 <div class="wide" id="scroller"><div class="week" id="week"></div></div>
 <section class="side"><div class="projects" id="projects"></div><input id="find" type="search" placeholder="Find or create a project" aria-label="Find or create a project" autocomplete="off"><p class="soft hint" id="hint" aria-live="polite"></p><div id="today"></div></section>
@@ -132,7 +146,15 @@ for (let d = -1; d > -120; d--) {
   for (const [project, hours] of PAST[-d % PAST.length]) entries.push({ id: nextId++, project, day: d, hours });
 }
 let end = YESTERDAY; // the big column, always the last of the 7 days shown
-const shown = e => e.day > end - 7 && e.day <= end;
+// As many days as fit, from 3 to 7. The big column takes 1.8 times the width of the others.
+let count = 7;
+const fit = () => {
+  const width = $('scroller').clientWidth;
+  for (let n = 7; n > 3; n--) if ((width - (n - 1) * 10) / (n + 0.8) >= 94) return n;
+  return 3;
+};
+const HOUR = matchMedia('(pointer: coarse)').matches ? 48 : 40; // height of an hour
+const shown = e => e.day > end - count && e.day <= end;
 const label = d => {
   if (d === TODAY || d === YESTERDAY) return dayLabel(d);
   const date = dateOf(d), weekday = date.toLocaleDateString('en-GB', { weekday: 'short' });
@@ -149,7 +171,6 @@ function goTo(d) {
   end = d;
   draw();
   slide = 0;
-  $('scroller').scrollLeft = $('scroller').scrollWidth;
 }
 
 let query = '', replacing, seen = entries.length;
@@ -166,11 +187,11 @@ const matches = () => {
 };
 const tile = (i, best) => {
   const { color } = PROJECTS[i], name = esc(PROJECTS[i].name), starred = stars.includes(i), hours = sum(e => e.project === i && shown(e));
-  return `<div class="project ${best ? 'best' : ''}" draggable="true" data-project="${i}" style="--c:${color}"><span class="name" role="button" tabindex="0" title="${name}">${name}</span>${
+  return `<div class="project ${best ? 'best' : ''}" data-project="${i}" style="--c:${color}"><span class="name" role="button" tabindex="0" title="${name}">${name}</span>${
     hours ? `<small>${hours}h</small>` : ''}<button class="star" data-star="${i}" aria-pressed="${starred}" aria-label="Favourite ${name}">${starred ? '★' : '☆'}</button></div>`;
 };
 // Dropping this tile makes an entry for a project that doesn't exist yet; draw() then creates it.
-const newTile = best => `<div class="project new ${best ? 'best' : ''}" draggable="true" data-project="${PROJECTS.length}"><span class="name" role="button" tabindex="0">Create “${esc(query)}”</span></div>`;
+const newTile = best => `<div class="project new ${best ? 'best' : ''}" data-project="${PROJECTS.length}"><span class="name" role="button" tabindex="0">Create “${esc(query)}”</span></div>`;
 
 function tiles() {
   if (!query) return [...stars, ...autos].map(i => tile(i));
@@ -181,7 +202,7 @@ function tiles() {
   return list.reverse(); // the best match sits next to the field
 }
 const column = d =>
-  `<section class="day ${d === end ? 'yesterday' : ''}" data-day="${d}"><h2>${label(d)}</h2><div class="hours">${dayTotal(d)}h</div><div class="pile">${blocks(d, -40)}</div></section>`;
+  `<section class="day ${d === end ? 'yesterday' : ''}" data-day="${d}"><h2>${label(d)}</h2><div class="hours">${dayTotal(d)}h</div><div class="pile">${blocks(d, -HOUR)}</div></section>`;
 
 function render() {
   if (entries.some(e => e.project === PROJECTS.length)) {
@@ -191,15 +212,19 @@ function render() {
   if (entries.length > seen) query = '';
   seen = entries.length;
   if ($('find').value.trim() !== query) $('find').value = query;
+  count = fit();
   $('total').textContent = sum(shown) + 'h';
-  $('range').textContent = RANGE.formatRange(dateOf(end - 6), dateOf(end));
+  $('range').textContent = RANGE.formatRange(dateOf(end - count + 1), dateOf(end));
+  $('goto').max = toIso(YESTERDAY);
+  $('goto').value = toIso(end);
   $('next').disabled = $('back').hidden = end === YESTERDAY;
   $('projects').className = 'projects' + (query ? ' search' : '');
   $('projects').innerHTML = tiles().join('');
   const target = end === YESTERDAY ? 'yesterday' : label(end);
   $('hint').textContent = query
     ? `Press Enter to add 2h to ${target} with the outlined project.` : `Drag onto a day to add 2h, or click to add 2h to ${target}.`;
-  $('week').innerHTML = Array.from({ length: 7 }, (_, i) => column(end - 6 + i)).join('');
+  $('week').style.gridTemplateColumns = `repeat(${count - 1},minmax(0,1fr)) minmax(0,1.8fr)`;
+  $('week').innerHTML = Array.from({ length: count }, (_, i) => column(end - count + 1 + i)).join('');
   $('today').innerHTML = column(TODAY);
 }
 
@@ -241,7 +266,9 @@ function draw() {
     const old = blocksBefore.get(id), entry = entries.find(e => e.id === +id);
     const isDropped = dragged && (dragged.entry ? dragged.entry === id : !old && entry.project === +dragged.project);
     if (isDropped) {
-      el.animate([{ transform: 'scale(1.08)' }, { transform: 'none' }], { duration: 320, easing: BOUNCE });
+      // Glide from where it was let go into its place
+      ghost(el, [place(dragged.copy.getBoundingClientRect()), place(box)], { duration: 240, easing: GLIDE });
+      el.animate([{ opacity: 0 }, { opacity: 0 }], { duration: 240 });
     } else if (old) {
       // Piles stand on the floor, so follow the bottom edge
       if (Math.abs(old.box.left - box.left) < 1) slideFrom(el, old.box.bottom - box.bottom, resizing ? 90 : 360, resizing ? GLIDE : BOUNCE);
@@ -268,16 +295,6 @@ function draw() {
     }
   }
 }
-// Fade what is being dragged, once the browser has taken its picture of it
-document.addEventListener('dragstart', ev => {
-  const el = ev.target;
-  if (!dragged) return;
-  // Settle anything still moving, so the drop position is worked out from where things really are
-  document.getAnimations().forEach(a => { if (a.effect.target?.closest('.day')) a.finish(); });
-  setTimeout(() => el.classList.add('lifted'));
-});
-document.addEventListener('dragend', () => document.querySelectorAll('.lifted').forEach(el => el.classList.remove('lifted')));
-
 // Export
 const now = dateOf(TODAY), year = now.getFullYear(), month = now.getMonth();
 const monday = TODAY - (now.getDay() + 6) % 7;
@@ -357,14 +374,11 @@ function toggleStar(i) {
   query = '';
 }
 
-$('prev').addEventListener('click', () => goTo(end - 7));
-$('next').addEventListener('click', () => goTo(end + 7));
+$('prev').addEventListener('click', () => goTo(end - count));
+$('next').addEventListener('click', () => goTo(end + count));
 $('back').addEventListener('click', () => goTo(YESTERDAY));
-$('range').addEventListener('click', () => {
-  $('goto').max = toIso(YESTERDAY);
-  $('goto').value = toIso(end);
-  $('goto').showPicker();
-});
+// A transparent date field covers the dates; tapping it opens the calendar, but a mouse needs this nudge
+$('goto').addEventListener('click', ev => { try { ev.target.showPicker(); } catch { /* the field still works by itself */ } });
 $('goto').addEventListener('change', ev => {
   if (ev.target.value) goTo(fromIso(ev.target.value));
 });
@@ -372,8 +386,8 @@ $('find').addEventListener('input', ev => { query = ev.target.value.trim(); draw
 document.addEventListener('keydown', ev => {
   if (document.querySelector('dialog[open]')) return; // dialogs handle their own keys
   if (!ev.target.matches('input') && !ev.metaKey && !ev.ctrlKey && !ev.altKey) {
-    if (ev.key === 'ArrowLeft') return goTo(end - 7);
-    if (ev.key === 'ArrowRight') return goTo(end + 7);
+    if (ev.key === 'ArrowLeft') return goTo(end - count);
+    if (ev.key === 'ArrowRight') return goTo(end + count);
   }
   if (ev.key === 'Escape') { query = ''; $('find').value = ''; draw(); }
   else if (ev.key === 'Enter' && ev.target.id === 'find' && query) document.querySelector('.best .name').click();
@@ -397,7 +411,8 @@ document.addEventListener('click', ev => {
 }, true);
 
 draw();
-$('scroller').scrollLeft = $('scroller').scrollWidth; // narrow screens start at yesterday
+// Turning the iPad or resizing the window changes how many days fit; the big day stays the same
+new ResizeObserver(() => { if (fit() !== count) render(); }).observe($('scroller'));
 </script>
 </body>
 </html>
