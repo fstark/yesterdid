@@ -369,6 +369,19 @@ def test_a_new_day_starts_from_yesterday_again(app):
     assert app.page.locator(".big h2").inner_text() == "Yesterday"
 
 
+@pytest.mark.parametrize("width", [1180, 1024, 901, 834, 820, 768, 744])
+def test_the_logo_leaves_the_header_on_one_line(app, width):
+    app.page.set_viewport_size({"width": width, "height": 1000})
+    app.add("Acme")
+    app.page.evaluate("goTo('2026-10-28')")
+    app.settle()
+    assert app.page.evaluate("document.querySelector('h1 img').naturalWidth") > 0
+    assert app.page.get_by_role("heading", name="yesterdid", exact=True).count() == 1
+    logo = app.page.locator("h1 img").bounding_box()
+    assert logo["x"] < 40 and logo["y"] < 40
+    assert app.page.locator("header").bounding_box()["height"] < 90
+
+
 def test_today_follows_yesterday_and_counts(start):
     app = start(data=sample([("Acme", YESTERDAY, 2)]))
     shown = "[...document.querySelectorAll('#week .day')].map(d => d.dataset.day)"

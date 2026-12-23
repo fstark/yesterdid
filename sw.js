@@ -2,11 +2,11 @@
 // Keeps a copy of the app so that it starts offline, and picks up new versions (js/update.js switches to them).
 // release.py fills in VERSION and FILES: when they change, browsers fetch the new version in the background.
 // The user's data is not here and is never touched.
-const VERSION = '0.1.3-b3b6ee78';
+const VERSION = '0.1.4-b3b6ee78';
 const FILES = {
-  "./": "0f52eeff7ad964d92146b4fc430e854c01befb89608c9ad21568161041c92990",
-  "index.html": "0f52eeff7ad964d92146b4fc430e854c01befb89608c9ad21568161041c92990",
-  "style.css": "35f74bfa571582943e161ac023dbb09b4d66b9a974a58ad4656ed5bddb2b9e6e",
+  "./": "ff22f93eb76ebff5a317c7c1d4134da1bec315c15557340bc71122020b31b8ad",
+  "index.html": "ff22f93eb76ebff5a317c7c1d4134da1bec315c15557340bc71122020b31b8ad",
+  "style.css": "b3b531a66470337efadfbe9e223d4f7bda268d5411baef6acb11148b7d2aaab1",
   "manifest.webmanifest": "d3b171d9de028f987ec1d5ae6c9c8ccc0e853c5838da91a3229cf916b97ae22c",
   "lang/en.js": "a18402b83457238b808a55f0e10dc3d76c98dfcfe7ba2b69d976a7d8c65ec8ec",
   "lang/fr.js": "07f52c36b9a5b7a3fd1a95bd9251ac96334740b7164421a22b5fa91aaec0f6ec",
@@ -18,7 +18,7 @@ const FILES = {
   "js/store.js": "8e6f049c4ece0693ed583230799a14044a56e1255ec7e014c2a73d83f94d6556",
   "js/text.js": "e8ec12a90397522413321ec6615e36476e9266facc8702bea9ba0633bd3361c4",
   "js/update.js": "e31b101a985c4af13cd00a0413da7d1d0deae7f67b30adeb4d9d0d7a65836525",
-  "js/version.js": "73bf481667b5562c00fea9d3b667754d7d802e3219774160f36214c1821a17a0",
+  "js/version.js": "d4fd3cc514a3091b21981ccef8263d17b2816dd9e559cb2aeb245e0ea5e60364",
   "js/xlsx.js": "2b2ce4bf8b33c4f771fce3f7a703fc372138283be939a65c47ccdd2bf4889527",
   "icons/icon-180.png": "561232d524e61e554e37374a96bbb2b98b0802e63c04c49e9ce7e90f891009bd",
   "icons/icon-192.png": "32a05a9795b6a145e11ad63d7b79b21b287850938f147d05f8a1f3c6cef571c1",
