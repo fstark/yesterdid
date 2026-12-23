@@ -1,7 +1,7 @@
 // Every text of the app in English. {names} are filled in by the app.
 const LANG_EN = {
   yesterday: 'Yesterday', today: 'Today', hours: '{n}h',
-  earlier: 'Earlier days', later: 'Later days', goTo: 'Go to a date', back: 'Yesterday',
+  earlier: 'Earlier days', later: 'Later days', goTo: 'Go to a date', back: 'Today',
   undo: 'Undo', redo: 'Redo', menu: 'Menu', close: 'Close', cancel: 'Cancel',
   find: 'Find or create a project', create: 'Create “{name}”', favourite: 'Favourite: {name}',
   empty: 'No projects yet. Type a name below to create your first one.',

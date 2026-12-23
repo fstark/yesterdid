@@ -2,15 +2,15 @@
 // Keeps a copy of the app so that it starts offline, and picks up new versions (js/update.js switches to them).
 // release.py fills in VERSION and FILES: when they change, browsers fetch the new version in the background.
 // The user's data is not here and is never touched.
-const VERSION = '0.1.4-b3b6ee78';
+const VERSION = '0.1.5-b3b6ee78';
 const FILES = {
   "./": "ff22f93eb76ebff5a317c7c1d4134da1bec315c15557340bc71122020b31b8ad",
   "index.html": "ff22f93eb76ebff5a317c7c1d4134da1bec315c15557340bc71122020b31b8ad",
-  "style.css": "b3b531a66470337efadfbe9e223d4f7bda268d5411baef6acb11148b7d2aaab1",
+  "style.css": "d8ce6e374f7e59c2a932e62880c601ca7012af67064e1104ae7ef5ced2eac726",
   "manifest.webmanifest": "d3b171d9de028f987ec1d5ae6c9c8ccc0e853c5838da91a3229cf916b97ae22c",
-  "lang/en.js": "a18402b83457238b808a55f0e10dc3d76c98dfcfe7ba2b69d976a7d8c65ec8ec",
-  "lang/fr.js": "07f52c36b9a5b7a3fd1a95bd9251ac96334740b7164421a22b5fa91aaec0f6ec",
-  "js/app.js": "cce1fc7611b8bb581fc14ee27aa130fbb49297b00a38484c2e4463942545deb6",
+  "lang/en.js": "9521535c4b09817543b39e77286615fc936f5a78efa19357544881e891c7d69c",
+  "lang/fr.js": "012a5981d615a023e3b853dd2c22de50e22e19296f84b9048f2a1977aafc8a58",
+  "js/app.js": "99e51840e3d4fb616571c3b796adbd9fce203b19b7fe7bc0ddd715d890b91c49",
   "js/drag.js": "174471a6dea5d3180b2c665d075ebbc0817a96f41c8c4eccc7c6e0bb60081a8c",
   "js/files.js": "ebe2c2d61f97ed88fcb8598751f052d1c93fc3ff6d158ab4df6705c3d02ec2a3",
   "js/motion.js": "97feff5957f106a288def8475017276bd7ff7acd5502784916cfa0911dd5b7a5",
@@ -18,7 +18,7 @@ const FILES = {
   "js/store.js": "8e6f049c4ece0693ed583230799a14044a56e1255ec7e014c2a73d83f94d6556",
   "js/text.js": "e8ec12a90397522413321ec6615e36476e9266facc8702bea9ba0633bd3361c4",
   "js/update.js": "e31b101a985c4af13cd00a0413da7d1d0deae7f67b30adeb4d9d0d7a65836525",
-  "js/version.js": "d4fd3cc514a3091b21981ccef8263d17b2816dd9e559cb2aeb245e0ea5e60364",
+  "js/version.js": "02f3a8f58682d94b11298edd34b743716888a3ac6c8d89edc3430e83bc2a66e6",
   "js/xlsx.js": "2b2ce4bf8b33c4f771fce3f7a703fc372138283be939a65c47ccdd2bf4889527",
   "icons/icon-180.png": "561232d524e61e554e37374a96bbb2b98b0802e63c04c49e9ce7e90f891009bd",
   "icons/icon-192.png": "32a05a9795b6a145e11ad63d7b79b21b287850938f147d05f8a1f3c6cef571c1",
