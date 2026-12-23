@@ -1,5 +1,7 @@
 # yesterdid
 
+**[Try the mockup](https://fstark.github.io/yesterdid/mockups/projects.html)** (made-up data, nothing is saved)
+
 A very simple way to record which projects your time went to, after the fact: "oh, I worked 2 hours on this yesterday".
 
 There are no timers to start or stop. You drag a project onto a day, and that allocates 2 hours to it.
@@ -23,4 +25,4 @@ A few choices keep the second step easy:
 
 ## Status
 
-The mockups are done and the first version is next. The reference design is [mockups/projects.html](mockups/projects.html); open it in a browser. See the [roadmap](ROADMAP.md) for what comes next.
+The mockups are done and the first version is next. The reference design is [mockups/projects.html](mockups/projects.html). See the [roadmap](ROADMAP.md) for what comes next.
