@@ -34,7 +34,7 @@ function showMarker(zone, y) {
 function startDrag(ev) {
   const { el, x, y } = press;
   // Settle anything still moving, so positions are worked out from where things really are
-  document.getAnimations().forEach(a => { if (a.effect.target?.closest('.day, #projects')) a.finish(); });
+  document.getAnimations().forEach(a => { if (a.effect.target?.closest('#week, #projects')) a.finish(); });
   const box = el.getBoundingClientRect(), copy = floatingCopy(el);
   copy.classList.add('carried');
   Object.assign(copy.style, boxStyle(box));

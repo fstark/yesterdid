@@ -151,6 +151,46 @@ def test_undo_shows_the_day_it_changed(start):
     assert app.column(YESTERDAY).is_visible()
 
 
+def test_redo_brings_back_what_was_undone(start):
+    app = start(data=sample([("Acme", YESTERDAY, 4)]))
+    split = [("Acme", 2), ("Garden", 2), ("Acme", 2)]
+    app.drag(app.tile("Garden"), app.block(YESTERDAY, "Acme"), 0.5)
+    app.block(YESTERDAY, "Garden").locator(".del").click()
+    app.settle()
+    assert app.page.locator("#redo").is_disabled()
+    app.page.click("#undo")
+    app.page.click("#undo")
+    assert app.day(YESTERDAY) == [("Acme", 4)]
+    app.page.click("#redo")
+    assert app.day(YESTERDAY) == split
+    app.page.click("#redo")
+    assert app.day(YESTERDAY) == [("Acme", 2), ("Acme", 2)]
+    assert app.page.locator("#redo").is_disabled()
+    app.page.click("#undo")
+    assert app.day(YESTERDAY) == split
+    app.reload()
+    assert app.day(YESTERDAY) == split
+
+
+def test_a_new_change_ends_redo(app):
+    app.add("Acme")
+    app.add("Garden")
+    app.page.click("#undo")
+    assert app.tiles() == ["Acme"]
+    app.tile("Acme").locator(".name").click()
+    assert app.page.locator("#redo").is_disabled()
+
+
+@pytest.mark.parametrize("keys", ["Control+Shift+z", "Meta+Shift+z", "Control+y"])
+def test_redo_with_the_keyboard(app, keys):
+    app.add("Acme")
+    app.page.locator("h1").click()
+    app.page.keyboard.press("Control+z")
+    assert app.tiles() == []
+    app.page.keyboard.press(keys)
+    assert app.day(YESTERDAY) == [("Acme", 2)]
+
+
 # ---- Projects
 
 def test_search_shows_the_best_match_next_to_the_field(start):
@@ -275,6 +315,58 @@ def test_moving_through_the_dates(start):
     app.page.click("#back")
     assert app.page.locator(".big h2").inner_text() == "Yesterday"
     assert app.page.locator("#next").is_disabled()
+
+
+SHOWN = "[...document.querySelectorAll('#week .day')].map(d => d.dataset.day)"
+
+
+def test_tapping_a_day_makes_it_the_big_one(start):
+    app = start(data=sample([("Acme", MON, 2)]))
+    before = app.page.evaluate(SHOWN)
+    width = app.column(MON).bounding_box()["width"]
+    app.block(MON, "Acme").locator("span").click()  # anywhere in the column
+    app.settle()
+    assert app.page.evaluate(SHOWN) == before
+    assert app.column(MON).bounding_box()["width"] > width * 1.5
+    assert app.page.locator(".big").count() == 1
+    app.tile("Garden").locator(".name").click()
+    assert app.day(MON) == [("Acme", 2), ("Garden", 2)]
+    app.column(TODAY).click(position={"x": 40, "y": 200})
+    app.add("Admin")
+    assert app.day(TODAY) == [("Admin", 2)]
+    assert "to today" in app.page.locator("#hint").inner_text()
+    app.page.click("#back")
+    assert app.page.locator(".big h2").inner_text() == "Yesterday"
+    assert app.page.locator("#back").is_hidden()
+
+
+def test_choosing_a_day_with_the_keyboard(start):
+    app = start(data=sample([("Acme", MON, 2)]))
+    app.column(MON).locator(".day-name").focus()
+    app.page.keyboard.press("Enter")
+    assert app.column(MON).locator(".day-name").get_attribute("aria-pressed") == "true"
+    assert app.page.evaluate("document.activeElement.closest('.day')?.dataset.day") == MON
+
+
+def test_dragging_does_not_change_the_big_day(start):
+    app = start(data=sample([("Acme", MON, 2)]))
+    app.drag(app.tile("Garden"), app.column(MON), 0.3)
+    assert app.page.locator(".big h2").inner_text() == "Yesterday"
+
+
+def test_the_big_day_stays_when_the_screen_gets_narrower(app):
+    app.page.evaluate("goTo('2026-12-17')")
+    app.page.set_viewport_size({"width": 744, "height": 1000})
+    app.page.wait_for_function("document.querySelectorAll('#week .day').length === 3")
+    assert app.page.evaluate(SHOWN) == ["2026-12-17", "2026-12-18", "2026-12-19"]
+    assert "big" in app.column("2026-12-17").get_attribute("class")
+
+
+def test_a_new_day_starts_from_yesterday_again(app):
+    app.column(MON).click(position={"x": 40, "y": 200})
+    app.page.clock.set_fixed_time(datetime(2026, 12, 24, 8, 0))
+    app.page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+    assert app.page.locator(".big h2").inner_text() == "Yesterday"
 
 
 def test_today_follows_yesterday_and_counts(start):
@@ -490,15 +582,24 @@ def installed(browsers, tmp_path):
 
 def test_updates_itself_and_carries_on(installed):
     page, publish = installed
-    before = page.evaluate("[end, liveEntries().length]")
+    page.locator("#projects .name").click()
+    page.locator("#projects .name").click()
+    page.click("#undo")
+    before = page.evaluate("[active, last, liveEntries().length]")
     page.fill("#find", "typing")
     publish()
     page.wait_for_timeout(4500)
     assert page.input_value("#find") == "typing"  # not while something is being typed
     page.press("#find", "Escape")
     page.locator("#message", has_text="Updated to version 9.9.9").wait_for()
-    assert page.evaluate("[end, liveEntries().length]") == before
+    assert page.evaluate("[active, last, liveEntries().length]") == before
     page.click("#undo")
+    assert page.evaluate("liveEntries().length") == 1
+    page.click("#redo")  # undone before the update
+    page.click("#redo")
+    assert page.evaluate("liveEntries().length") == 3
+    for _ in range(3):
+        page.click("#undo")
     assert page.evaluate("liveEntries().length") == 0
     assert page.locator("#back").is_hidden() and page.locator(".big h2").inner_text() == "The day before"
 

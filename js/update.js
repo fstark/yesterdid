@@ -1,6 +1,6 @@
 'use strict';
 // New versions download in the background (sw.js), then the app switches to them by itself: at a quiet moment, when
-// nothing is being dragged, typed or shown in a dialog. The day shown and the undo steps are carried over.
+// nothing is being dragged, typed or shown in a dialog. The days shown and the undo and redo steps are carried over.
 const CARRY = 'yesterdid.update', QUIET = 3000;
 const carried = (() => {
   try {
@@ -16,7 +16,7 @@ function switchVersion() {
   if (busy() || sending || query || document.querySelector('dialog[open]') || !$('message').hidden) return;
   if (!document.hidden && performance.now() - lastTouched < QUIET) return;
   if (carried && performance.now() < 60000) return; // just switched: never loop
-  try { sessionStorage.setItem(CARRY, JSON.stringify({ end, undo: undoable })); } catch { return; } // wait for the next launch
+  try { sessionStorage.setItem(CARRY, JSON.stringify({ active, last, undo: undoable, redo: redoable })); } catch { return; } // wait for the next launch
   location.reload();
 }
 function watchForUpdates() {

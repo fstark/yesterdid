@@ -1,7 +1,8 @@
 'use strict';
 // The screen: what it shows, and what taps and keys do.
 const HOUR = matchMedia('(any-pointer: coarse)').matches ? 48 : 40; // height of an hour
-let end = yesterday(); // the big column: the last of the days shown, except that today follows yesterday
+let active = yesterday(); // the big column, where a tapped project goes
+let last = today(); // the last of the days shown
 let count = 7, query = '';
 
 // As many days as fit, from 3 to 7. The big column takes 1.8 times the width of the others.
@@ -10,9 +11,8 @@ function fit() {
   for (let n = 7; n > 3; n--) if ((width - (n - 1) * 10) / (n + 0.8) >= 94) return n;
   return 3;
 }
-const lastShown = () => end === yesterday() ? today() : end;
-const firstShown = () => addDays(lastShown(), 1 - count);
-const isShown = day => day >= firstShown() && day <= lastShown();
+const firstShown = () => addDays(last, 1 - count);
+const isShown = day => day >= firstShown() && day <= last;
 
 function matches() {
   const q = plain(query), rank = ranking();
@@ -48,24 +48,27 @@ function block(entry) {
   const { name, color } = projectById(entry.project), hours = showHours(entry.hours);
   return `<div class="block${entry.hours === STEP ? ' half' : ''}" data-entry="${entry.id}" style="--c:${color};height:${entry.hours * HOUR}px"><span>${esc(name)}</span><b>${hours}</b><button class="del" data-del="${entry.id}" aria-label="${esc(t('deleteBlock', { name, hours }))}">×</button><div class="grip"></div></div>`;
 }
-const column = day => `<section class="day${day === end ? ' big' : ''}" data-day="${day}"><h2>${esc(dayTitle(day))}</h2><div class="day-hours">${showHours(dayTotal(day))}</div><div class="pile">${entriesOf(day).map(block).join('')}</div></section>`;
+const column = day => `<section class="day${day === active ? ' big' : ''}" data-day="${day}"><h2><button class="day-name" aria-pressed="${day === active}">${esc(dayTitle(day))}</button></h2><div class="day-hours">${showHours(dayTotal(day))}</div><div class="pile">${entriesOf(day).map(block).join('')}</div></section>`;
 
 function render() {
   count = fit();
+  if (active < firstShown()) last = addDays(active, count - 1); // fewer days fit now: keep the big one
   if ($('find').value.trim() !== query) $('find').value = query;
-  const atYesterday = end === yesterday();
   $('total').textContent = showHours(sumHours(liveEntries().filter(e => isShown(e.day))));
-  $('range').textContent = showRange(firstShown(), lastShown());
-  $('goto').max = yesterday();
-  $('goto').value = end;
-  $('next').disabled = $('back').hidden = atYesterday;
+  $('range').textContent = showRange(firstShown(), last);
+  $('goto').max = today();
+  $('goto').value = active;
+  $('next').disabled = last === today();
+  $('back').hidden = last === today() && active === yesterday();
   $('undo').disabled = !undoable.length;
+  $('redo').disabled = !redoable.length;
   const list = tiles();
   $('projects').className = query ? 'search' : '';
   $('projects').innerHTML = list.length ? list.join('') : `<p class="empty">${t('empty')}</p>`;
-  $('hint').textContent = query ? t('hintFind') : !list.length ? '' : atYesterday ? t('hintYesterday') : t('hintDay', { day: shortDay(end) });
+  $('hint').textContent = query ? t('hintFind') : !list.length ? ''
+    : `${active === yesterday() ? t('hintYesterday') : active === today() ? t('hintToday') : t('hintDay', { day: shortDay(active) })} ${t('hintPick')}`;
   const days = Array.from({ length: count }, (_, i) => addDays(firstShown(), i));
-  $('week').style.gridTemplateColumns = days.map(day => `minmax(0,${day === end ? 1.8 : 1}fr)`).join(' ');
+  $('week').style.gridTemplateColumns = days.map(day => `minmax(0,${day === active ? 1.8 : 1}fr)`).join(' ');
   $('week').innerHTML = days.map(column).join('');
 }
 
@@ -102,18 +105,27 @@ function showBanner() {
 $('banner-hide').addEventListener('click', () => { data.settings.reminded = today(); save(); showBanner(); });
 
 // ---- Actions
+// Makes a day the big one: in place if it is on screen, otherwise moving to it
 function goTo(day) {
-  if (day > yesterday()) day = yesterday();
-  const slide = Math.sign(daysBetween(end, day));
-  end = day;
+  if (day > today()) day = today();
+  if (isShown(day)) {
+    active = day;
+    return draw({ widen: true });
+  }
+  const slide = Math.sign(daysBetween(last, day));
+  active = day;
+  last = day === yesterday() ? today() : day; // yesterday always comes with today
   draw({ slide });
 }
-// By as many days as are shown, without ever skipping one
-const goEarlier = () => goTo(addDays(firstShown(), -1));
-function goLater() {
-  const day = addDays(end, count);
-  goTo(day === yesterday() ? addDays(day, -1) : day); // yesterday comes with today, which takes the place of a day
+// By as many days as are shown. Among the latest days, yesterday is the big one; elsewhere, the last one.
+function showUpTo(day) {
+  const slide = Math.sign(daysBetween(last, day));
+  last = day < today() ? day : today();
+  active = last === today() ? yesterday() : last;
+  draw(slide ? { slide } : { widen: true });
 }
+const goEarlier = () => showUpTo(addDays(last, -count));
+const goLater = () => showUpTo(addDays(last, count));
 // what: { project } for new time ('new' creates the project being typed), or { entry } to move a block
 function dropTime({ project, entry }, day, spot, from, duration = 240) {
   let id = null;
@@ -132,10 +144,11 @@ function dropStar(id, target, after) {
   change(() => moveStar(id, target, after));
   draw();
 }
-function undoLast() {
-  const days = undo();
+// step: undo or redo
+function stepThrough(step) {
+  const days = step();
   if (!days) return;
-  // Show what was undone if it is out of sight
+  // Show what changed if it is out of sight
   if (days.length && !days.some(isShown)) goTo(days.sort().at(-1));
   else draw();
 }
@@ -164,7 +177,7 @@ function toggleStar(id) {
 }
 
 document.addEventListener('click', ev => {
-  const el = ev.target.closest('[data-star],[data-del],[data-replace],[data-close],[data-project]');
+  const el = ev.target.closest('[data-star],[data-del],[data-replace],[data-close],[data-project],[data-day]');
   if (!el) return;
   if (el.dataset.star) toggleStar(el.dataset.star);
   else if (el.dataset.del) { change(() => { entryById(el.dataset.del).deleted = true; }); draw(); }
@@ -175,12 +188,16 @@ document.addEventListener('click', ev => {
     draw();
     checkColor(el.dataset.by);
   } else if (el.hasAttribute('data-close')) el.closest('dialog').close();
-  else dropTime({ project: el.dataset.project }, end, {}, el.getBoundingClientRect(), 420);
+  else if (el.dataset.day) {
+    if (el.dataset.day !== active) goTo(el.dataset.day);
+    if (!ev.detail) document.querySelector('.big .day-name').focus(); // from the keyboard
+  } else dropTime({ project: el.dataset.project }, active, {}, el.getBoundingClientRect(), 420);
 });
 $('prev').addEventListener('click', goEarlier);
 $('next').addEventListener('click', goLater);
-$('back').addEventListener('click', () => goTo(yesterday()));
-$('undo').addEventListener('click', undoLast);
+$('back').addEventListener('click', () => showUpTo(today()));
+$('undo').addEventListener('click', () => stepThrough(undo));
+$('redo').addEventListener('click', () => stepThrough(redo));
 // A transparent date field covers the dates; tapping it opens the calendar, but a mouse needs this nudge
 $('goto').addEventListener('click', ev => { try { ev.target.showPicker(); } catch { /* the field still works by itself */ } });
 $('goto').addEventListener('change', ev => { if (ev.target.value) goTo(ev.target.value); });
@@ -204,7 +221,8 @@ document.addEventListener('keydown', ev => {
   if (document.querySelector('dialog[open]')) return; // dialogs handle their own keys
   if (dragged || resizing) return;
   const command = ev.metaKey || ev.ctrlKey, typing = ev.target.matches('input') && ev.target.value;
-  if (command && !ev.shiftKey && ev.key.toLowerCase() === 'z' && !typing) { ev.preventDefault(); return undoLast(); }
+  const key = ev.key.toLowerCase(), step = !command ? null : key === 'z' ? (ev.shiftKey ? redo : undo) : key === 'y' && ev.ctrlKey ? redo : null;
+  if (step && !typing) { ev.preventDefault(); return stepThrough(step); }
   if (!ev.target.matches('input') && !command && !ev.altKey) {
     if (ev.key === 'ArrowLeft') return goEarlier();
     if (ev.key === 'ArrowRight') return goLater();
@@ -216,10 +234,10 @@ document.addEventListener('keydown', ev => {
 
 // ---- Start
 let lastToday = today();
-// The app may stay open for days: when the date changes, follow it if the user was looking at yesterday
+// The app may stay open for days: when the date changes, start again from yesterday, unless looking at the past
 function checkDate() {
   if (today() === lastToday || busy()) return;
-  if (end === addDays(lastToday, -1) || end > yesterday()) end = yesterday();
+  if (last === lastToday || last > today()) { last = today(); active = yesterday(); }
   lastToday = today();
   refreshTiles();
   render();
@@ -228,8 +246,13 @@ function checkDate() {
 const readable = load();
 setLanguage(data.settings.language);
 if (carried) {
-  if (carried.end < end) end = carried.end;
+  const day = carried.active ?? carried.end; // 'end' before 0.1.3
+  if (day <= today()) {
+    active = day;
+    last = carried.last ?? (day === yesterday() ? today() : day);
+  }
   undoable.push(...carried.undo);
+  redoable.push(...carried.redo ?? []); // versions before 0.1.2 had none
 }
 refreshTiles();
 render();
@@ -242,7 +265,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) chec
 window.addEventListener('storage', ev => {
   if (ev.key !== KEY || busy()) return;
   load();
-  undoable.length = 0;
+  undoable.length = redoable.length = 0;
   render();
 });
 // Turning the tablet or resizing the window changes how many days fit; the big day stays the same

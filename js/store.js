@@ -1,5 +1,5 @@
 'use strict';
-// The data, where it is saved, and undo. Nothing here knows about the screen.
+// The data, where it is saved, undo and redo. Nothing here knows about the screen.
 //
 // project: { id, name, color, star, closed, deleted, updatedAt }   star: place among the favourites, or null
 // entry:   { id, project, day, hours, position, deleted, updatedAt }   day: 'YYYY-MM-DD'; position: order in the day
@@ -65,9 +65,10 @@ const sumHours = list => list.reduce((total, e) => total + e.hours, 0);
 const dayTotal = day => sumHours(entriesOf(day));
 
 // ---- Changes and undo. Everything the user does goes through change(), or begin() and commit() when it lasts.
-const undoable = [];
+const undoable = [], redoable = []; // states to go back to, the latest one last
 let before = null;
-const begin = () => { before = JSON.stringify({ projects: data.projects, entries: data.entries, autos: data.autos }); };
+const currentState = () => JSON.stringify({ projects: data.projects, entries: data.entries, autos: data.autos });
+const begin = () => { before = currentState(); };
 function commit() {
   settleTiles();
   const old = JSON.parse(before), now = new Date().toISOString();
@@ -83,6 +84,7 @@ function commit() {
   if (changed) {
     undoable.push(before);
     if (undoable.length > 100) undoable.shift();
+    redoable.length = 0; // a new change: what was undone can't come back
     data.settings.firstUse ??= today();
     save();
   }
@@ -91,10 +93,13 @@ function commit() {
 }
 function change(action) { begin(); action(); return commit(); }
 
-// Undoing is a change like any other for the records' dates. Returns the days it touched.
-function undo() {
-  if (!undoable.length) return null;
-  const old = JSON.parse(undoable.pop()), now = new Date().toISOString(), days = new Set();
+// Going back, or forward again, is a change like any other for the records' dates. Returns the days it touched.
+const undo = () => travel(undoable, redoable);
+const redo = () => travel(redoable, undoable);
+function travel(from, to) {
+  if (!from.length) return null;
+  to.push(currentState());
+  const old = JSON.parse(from.pop()), now = new Date().toISOString(), days = new Set();
   for (const kind of ['projects', 'entries']) {
     const current = new Map(data[kind].map(r => [r.id, r]));
     const result = old[kind].map(record => {
@@ -226,7 +231,8 @@ function readBackup(text) {
   try { const backup = JSON.parse(text); return isValid(backup) ? backup : null; } catch { return null; }
 }
 function restoreBackup(backup) {
-  undoable.push(JSON.stringify({ projects: data.projects, entries: data.entries, autos: data.autos }));
+  undoable.push(currentState());
+  redoable.length = 0;
   data.projects = backup.projects;
   data.entries = backup.entries;
   data.autos = backup.autos;

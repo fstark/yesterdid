@@ -26,8 +26,10 @@ function flyInto(el, from, to, duration) {
 }
 
 // placed: { id, from, duration }, the block just added or dropped, and the box it comes from
+// widen: another day becomes the big one
 // slide: 1 when moving towards yesterday, -1 towards the past.  quick: while resizing
-function draw({ placed, slide = 0, quick = false } = {}) {
+function draw({ placed, slide = 0, quick = false, widen = false } = {}) {
+  const week = document.getElementById('week'), columnsBefore = getComputedStyle(week).gridTemplateColumns;
   const blocksBefore = snapshot('.day [data-entry]', 'entry');
   const tilesBefore = snapshot('#projects [data-project]', 'project');
   const hoursBefore = new Map([...document.querySelectorAll('.day')].map(el => [el.dataset.day, el.querySelector('.day-hours').textContent]));
@@ -39,8 +41,12 @@ function draw({ placed, slide = 0, quick = false } = {}) {
     if (old) slideFrom(el, old.box.top - box.top, 220, GLIDE);
     else el.animate([{ opacity: 0, transform: 'scale(.94)' }, { opacity: 1, transform: 'none' }], { duration: 180, easing: GLIDE });
   }
+  if (widen) {
+    week.animate([{ gridTemplateColumns: columnsBefore }, { gridTemplateColumns: getComputedStyle(week).gridTemplateColumns }], { duration: 260, easing: GLIDE });
+    return;
+  }
   if (slide) {
-    document.getElementById('week').animate([{ opacity: 0, transform: `translateX(${slide * 80}px)` }, { opacity: 1, transform: 'none' }], { duration: 300, easing: GLIDE });
+    week.animate([{ opacity: 0, transform: `translateX(${slide * 80}px)` }, { opacity: 1, transform: 'none' }], { duration: 300, easing: GLIDE });
     return;
   }
   const blocksAfter = snapshot('.day [data-entry]', 'entry');
