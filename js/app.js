@@ -1,0 +1,219 @@
+'use strict';
+// The screen: what it shows, and what taps and keys do.
+const HOUR = matchMedia('(any-pointer: coarse)').matches ? 48 : 40; // height of an hour
+let end = yesterday(); // the big column, always the last of the days shown
+let count = 7, query = '';
+
+// As many days as fit, from 3 to 7. The big column takes 1.8 times the width of the others.
+function fit() {
+  const width = $('week').clientWidth;
+  for (let n = 7; n > 3; n--) if ((width - (n - 1) * 10) / (n + 0.8) >= 94) return n;
+  return 3;
+}
+const firstShown = () => addDays(end, 1 - count);
+const isShown = day => day >= firstShown() && day <= end;
+
+function matches() {
+  const q = plain(query), rank = ranking();
+  const score = p => {
+    const name = plain(p.name);
+    return name.startsWith(q) ? 3 : name.includes(' ' + q) ? 2 : name.includes(q) ? 1 : 0;
+  };
+  return liveProjects().filter(p => !p.closed && score(p)).sort((a, b) => score(b) - score(a) || rank.indexOf(a.id) - rank.indexOf(b.id));
+}
+function tile(project, best) {
+  const name = esc(project.name), starred = project.star !== null;
+  const hours = sumHours(liveEntries().filter(e => e.project === project.id && isShown(e.day)));
+  return `<div class="project${best ? ' best' : ''}" data-project="${project.id}" style="--c:${project.color}"><span class="name" role="button" tabindex="0">${name}</span>${
+    hours ? `<small>${showHours(hours)}</small>` : ''}<button class="star" data-star="${project.id}" aria-pressed="${starred}" aria-label="${esc(t('favourite', { name: project.name }))}">${starred ? '★' : '☆'}</button></div>`;
+}
+function tiles() {
+  if (!query) return tileIds().map(id => tile(projectById(id)));
+  const found = matches(), exact = found.some(p => plain(p.name) === plain(query));
+  const list = found.slice(0, exact ? SLOTS : SLOTS - 1).map((p, n) => tile(p, n === 0));
+  if (!exact) list.push(`<div class="project new${found.length ? '' : ' best'}" data-project="new"><span class="name" role="button" tabindex="0">${esc(t('create', { name: query }))}</span></div>`);
+  return list.reverse(); // the best match sits next to the field
+}
+function block(entry) {
+  const { name, color } = projectById(entry.project), hours = showHours(entry.hours);
+  return `<div class="block${entry.hours === STEP ? ' half' : ''}" data-entry="${entry.id}" style="--c:${color};height:${entry.hours * HOUR}px"><span>${esc(name)}</span><b>${hours}</b><button class="del" data-del="${entry.id}" aria-label="${esc(t('deleteBlock', { name, hours }))}">×</button><div class="grip"></div></div>`;
+}
+const column = day => `<section class="day${day === end ? ' big' : ''}" data-day="${day}"><h2>${esc(dayTitle(day))}</h2><div class="day-hours">${showHours(dayTotal(day))}</div><div class="pile">${entriesOf(day).map(block).join('')}</div></section>`;
+
+function render() {
+  count = fit();
+  if ($('find').value.trim() !== query) $('find').value = query;
+  const atYesterday = end === yesterday();
+  $('total').textContent = showHours(sumHours(liveEntries().filter(e => isShown(e.day))));
+  $('range').textContent = showRange(firstShown(), end);
+  $('goto').max = yesterday();
+  $('goto').value = end;
+  $('next').disabled = $('back').hidden = atYesterday;
+  $('undo').disabled = !undoable.length;
+  const list = tiles();
+  $('projects').className = query ? 'search' : '';
+  $('projects').innerHTML = list.length ? list.join('') : `<p class="empty">${t('empty')}</p>`;
+  $('hint').textContent = query ? t('hintFind') : !list.length ? '' : atYesterday ? t('hintYesterday') : t('hintDay', { day: shortDay(end) });
+  $('week').style.gridTemplateColumns = `repeat(${count - 1},minmax(0,1fr)) minmax(0,1.8fr)`;
+  $('week').innerHTML = Array.from({ length: count }, (_, i) => column(addDays(firstShown(), i))).join('');
+  $('today').innerHTML = column(today());
+}
+
+let messageTimer;
+function say(text) {
+  $('message').textContent = text;
+  $('message').hidden = false;
+  clearTimeout(messageTimer);
+  messageTimer = setTimeout(() => { $('message').hidden = true; }, 5000);
+}
+onSaveError = () => say(t('saveFailed'));
+
+// The line above the days: how to install on an iPad, or a reminder to back up
+function showBanner() {
+  const { firstUse, lastBackup, installSeen, reminded } = data.settings;
+  // standalone is false in Safari and true from the home screen; Macs have it too, but no touch screen
+  const install = navigator.standalone === false && navigator.maxTouchPoints > 1 && !installSeen;
+  const since = lastBackup ?? firstUse;
+  const remind = !install && since && daysBetween(since, today()) > 7 && reminded !== today() && liveEntries().length > 0;
+  $('banner').hidden = !install && !remind;
+  $('banner-text').textContent = install ? t('install') : t(lastBackup ? 'remind' : 'remindNever');
+  $('banner-act').textContent = t(install ? 'understood' : 'backupNow');
+  $('banner-act').onclick = install ? () => { data.settings.installSeen = true; save(); showBanner(); } : backUp;
+  $('banner-hide').hidden = install;
+  $('banner-hide').textContent = t('later1');
+}
+$('banner-hide').addEventListener('click', () => { data.settings.reminded = today(); save(); showBanner(); });
+
+// ---- Actions
+function goTo(day) {
+  if (day > yesterday()) day = yesterday();
+  const slide = Math.sign(daysBetween(end, day));
+  end = day;
+  draw({ slide });
+}
+// what: { project } for new time ('new' creates the project being typed), or { entry } to move a block
+function dropTime({ project, entry }, day, spot, from, duration = 240) {
+  let id = null;
+  change(() => {
+    if (entry) id = moveTime(entry, day, spot);
+    else if (dayTotal(day) < DAY_HOURS) id = addTime(project === 'new' ? createProject(query) : project, day, spot);
+  });
+  if (!id) say(t('dayFull'));
+  else if (!entry && query) {
+    query = '';
+    if (matchMedia('(any-pointer: coarse)').matches) $('find').blur(); // puts the on-screen keyboard away
+  }
+  draw(id ? { placed: { id, from, duration } } : {});
+}
+function undoLast() {
+  const days = undo();
+  if (!days) return;
+  // Show what was undone if it is out of sight
+  const hidden = days.filter(day => day !== today());
+  if (hidden.length && !hidden.some(isShown)) goTo(hidden.sort().at(-1));
+  else draw();
+}
+function toggleStar(id) {
+  const project = projectById(id);
+  if (project.star === null && favourites().length === SLOTS) {
+    $('full-title').textContent = t('fullTitle', { name: project.name });
+    $('choices').innerHTML = favourites().map(p =>
+      `<button class="project swap" data-replace="${p.id}" data-by="${id}" style="--c:${p.color}"><span class="name">${esc(p.name)}</span><small>${t('takeOff')}</small></button>`).join('');
+    $('full').showModal();
+    return; // the search stays as it was, in case of Cancel
+  }
+  change(() => setStar(id, project.star === null));
+  query = '';
+  draw();
+  document.querySelector(`[data-star="${id}"]`)?.focus();
+}
+
+document.addEventListener('click', ev => {
+  const el = ev.target.closest('[data-star],[data-del],[data-replace],[data-close],[data-project]');
+  if (!el) return;
+  if (el.dataset.star) toggleStar(el.dataset.star);
+  else if (el.dataset.del) { change(() => { entryById(el.dataset.del).deleted = true; }); draw(); }
+  else if (el.dataset.replace) {
+    change(() => replaceStar(el.dataset.replace, el.dataset.by));
+    query = '';
+    $('full').close();
+    draw();
+  } else if (el.hasAttribute('data-close')) el.closest('dialog').close();
+  else dropTime({ project: el.dataset.project }, end, {}, el.getBoundingClientRect(), 420);
+});
+$('prev').addEventListener('click', () => goTo(addDays(end, -count)));
+$('next').addEventListener('click', () => goTo(addDays(end, count)));
+$('back').addEventListener('click', () => goTo(yesterday()));
+$('undo').addEventListener('click', undoLast);
+// A transparent date field covers the dates; tapping it opens the calendar, but a mouse needs this nudge
+$('goto').addEventListener('click', ev => { try { ev.target.showPicker(); } catch { /* the field still works by itself */ } });
+$('goto').addEventListener('change', ev => { if (ev.target.value) goTo(ev.target.value); });
+$('find').addEventListener('input', ev => { query = ev.target.value.trim(); draw(); });
+$('open-menu').addEventListener('click', () => {
+  const { lastBackup } = data.settings;
+  $('last-backup').textContent = lastBackup ? t('lastBackup', { day: longDay(lastBackup) }) : t('neverBackedUp');
+  $('language').value = data.settings.language ?? '';
+  $('menu').showModal();
+});
+$('language').addEventListener('change', ev => {
+  data.settings.language = ev.target.value || null;
+  save();
+  setLanguage(data.settings.language);
+  $('menu').close();
+  render();
+  showBanner();
+});
+document.addEventListener('keydown', ev => {
+  if (document.querySelector('dialog[open]')) return; // dialogs handle their own keys
+  if (dragged || resizing) return;
+  const command = ev.metaKey || ev.ctrlKey, typing = ev.target.matches('input') && ev.target.value;
+  if (command && !ev.shiftKey && ev.key.toLowerCase() === 'z' && !typing) { ev.preventDefault(); return undoLast(); }
+  if (!ev.target.matches('input') && !command && !ev.altKey) {
+    if (ev.key === 'ArrowLeft') return goTo(addDays(end, -count));
+    if (ev.key === 'ArrowRight') return goTo(addDays(end, count));
+  }
+  if (ev.key === 'Escape') { query = ''; draw(); }
+  else if (ev.key === 'Enter' && ev.target.id === 'find' && query) document.querySelector('.best .name').click();
+  else if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.matches('.name[role]')) { ev.preventDefault(); ev.target.click(); }
+});
+
+// ---- Start
+let lastToday = today();
+// The app may stay open for days: when the date changes, follow it if the user was looking at yesterday
+function checkDate() {
+  if (today() === lastToday || busy()) return;
+  if (end === addDays(lastToday, -1) || end > yesterday()) end = yesterday();
+  lastToday = today();
+  refreshTiles();
+  render();
+  showBanner();
+}
+const readable = load();
+setLanguage(data.settings.language);
+refreshTiles();
+render();
+showBanner();
+if (!readable) say(t('unreadable'));
+setInterval(checkDate, 30000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) checkDate(); });
+// Changed in another tab: take that version
+window.addEventListener('storage', ev => {
+  if (ev.key !== KEY || busy()) return;
+  load();
+  undoable.length = 0;
+  render();
+});
+// Turning the tablet or resizing the window changes how many days fit; the big day stays the same
+new ResizeObserver(() => { if (fit() !== count) render(); }).observe($('week'));
+navigator.storage?.persist?.(); // asks the browser not to clear the data when space runs low
+
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  const hadOne = Boolean(navigator.serviceWorker.controller);
+  navigator.serviceWorker.register('sw.js');
+  document.addEventListener('visibilitychange', async () => { if (!document.hidden) (await navigator.serviceWorker.getRegistration())?.update().catch(() => {}); });
+  // A new version is ready: switch to it, but only while nobody is looking
+  let ready = false;
+  const reload = () => { if (ready && document.hidden) location.reload(); };
+  navigator.serviceWorker.addEventListener('controllerchange', () => { ready = hadOne; reload(); });
+  document.addEventListener('visibilitychange', reload);
+}

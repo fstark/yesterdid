@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>yesterdid</title>
+<meta name="viewport" content="width=device-width, viewport-fit=cover">
+<meta name="description" content="Record which projects your time went to, after the fact.">
+<meta name="theme-color" content="#d6eaff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#16263a" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="yesterdid">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>yesterdid</h1>
+  <div class="dates">
+    <button id="prev" data-t-label="earlier">‹</button>
+    <div class="range"><span id="range"></span><input type="date" id="goto" data-t-label="goTo"></div>
+    <button id="next" data-t-label="later">›</button>
+  </div>
+  <b id="total"></b>
+  <button id="back" class="strong" data-t="back"></button>
+  <div class="tools">
+    <button id="undo" class="soft-button" data-t="undo"></button>
+    <button id="open-menu" class="soft-button" data-t="menu"></button>
+  </div>
+</header>
+<div id="banner" hidden><p id="banner-text"></p><button id="banner-act" class="strong"></button><button id="banner-hide" class="soft-button"></button></div>
+<main>
+  <div id="week"></div>
+  <section class="side">
+    <div id="projects"></div>
+    <input id="find" type="search" maxlength="60" data-t-hint="find" data-t-label="find" autocomplete="off" autocorrect="off" enterkeyhint="done">
+    <p id="hint" aria-live="polite"></p>
+    <div id="today"></div>
+  </section>
+</main>
+<p id="message" role="status" hidden></p>
+
+<dialog id="full" aria-labelledby="full-title">
+  <h2 id="full-title"></h2>
+  <p data-t="fullText"></p>
+  <div id="choices"></div>
+  <button data-close data-t="keep"></button>
+</dialog>
+<dialog id="menu" aria-labelledby="menu-title">
+  <h2 id="menu-title" data-t="menu"></h2>
+  <button id="open-export" data-t="exportTitle"></button>
+  <button id="backup" data-t="backupNow"></button>
+  <button id="restore" data-t="restore"></button>
+  <p id="last-backup"></p>
+  <label class="field"><span data-t="language"></span><select id="language"><option value="" data-t="automatic"></option><option value="en">English</option><option value="fr">Français</option></select></label>
+  <button data-close data-t="close"></button>
+  <input type="file" id="restore-file" accept=".json,application/json" hidden>
+</dialog>
+<dialog id="export" aria-labelledby="export-title">
+  <h2 id="export-title" data-t="exportTitle"></h2>
+  <p data-t="exportText"></p>
+  <div id="presets"></div>
+  <div class="fields"><label class="field"><span data-t="from"></span><input type="date" id="from"></label><label class="field"><span data-t="to"></span><input type="date" id="to"></label></div>
+  <p id="summary" aria-live="polite"></p>
+  <button id="download" class="strong" data-t="download"></button>
+  <button data-close data-t="cancel"></button>
+</dialog>
+<dialog id="confirm" aria-labelledby="confirm-title">
+  <h2 id="confirm-title" data-t="restoreTitle"></h2>
+  <p id="confirm-text"></p>
+  <button id="confirm-replace" class="strong" data-t="replace"></button>
+  <button data-close data-t="cancel"></button>
+</dialog>
+
+<script src="lang/en.js"></script>
+<script src="lang/fr.js"></script>
+<script src="js/store.js"></script>
+<script src="js/text.js"></script>
+<script src="js/xlsx.js"></script>
+<script src="js/motion.js"></script>
+<script src="js/drag.js"></script>
+<script src="js/files.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

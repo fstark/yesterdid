@@ -1,6 +1,8 @@
 # yesterdid
 
-**[Try the mockup](https://fstark.github.io/yesterdid/mockups/projects.html)** (made-up data, nothing is saved)
+**[Open yesterdid](https://yesterdid.stark.fr)** (your hours stay on your device), or [try the mockup](https://yesterdid.stark.fr/mockups/projects.html) with made-up data.
+
+On an iPad, open it in Safari, tap Share, then "Add to Home Screen", and use it from there.
 
 A very simple way to record which projects your time went to, after the fact: "oh, I worked 2 hours on this yesterday".
 
@@ -25,4 +27,26 @@ A few choices keep the second step easy:
 
 ## Status
 
-The mockups are done and the first version is next. The reference design is [mockups/projects.html](mockups/projects.html). See the [roadmap](ROADMAP.md) for what comes next.
+The first version is being built and tried out; see the [roadmap](ROADMAP.md) and the [issues](https://github.com/fstark/yesterdid/issues).
+
+## Working on it
+
+There is nothing to build: open `index.html`, or run `python3 -m http.server` and open http://localhost:8000.
+
+| Path | What |
+|---|---|
+| `js/store.js` | The data, saving and undo |
+| `js/app.js`, `js/drag.js`, `js/motion.js` | The screen, dragging, animations |
+| `js/files.js`, `js/xlsx.js` | Excel export, backup and restore |
+| `lang/` | The texts, one file per language |
+| `sw.js` | Offline use and new versions |
+| `mockups/` | The design mockups, for reference |
+
+Before pushing a change to the app, stamp the new version and run the tests:
+
+```sh
+./release.py
+python3 -m venv .venv && .venv/bin/pip install -r tests/requirements.txt   # once
+.venv/bin/playwright install chromium webkit                              # once
+.venv/bin/pytest -n 5 tests
+```

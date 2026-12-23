@@ -1,0 +1,349 @@
+import json
+import re
+import subprocess
+import sys
+from datetime import datetime
+from pathlib import Path
+
+import openpyxl
+import pytest
+
+ROOT = Path(__file__).parent.parent
+MON, YESTERDAY, TODAY = "2026-12-21", "2026-12-22", "2026-12-23"
+
+
+def sample(entries, stars=(), projects=("Acme", "Garden", "Admin")):
+    """Saved data: entries are (project, day, hours), in the order of their days."""
+    colors = ["#ffb8a3", "#9fe3c0", "#cdb8ff"]
+    return {
+        "format": "yesterdid", "version": 1, "autos": {"day": "", "ids": []}, "settings": {},
+        "projects": [{"id": f"p{i}", "name": n, "color": colors[i % 3], "star": stars.index(n) if n in stars else None,
+                      "closed": False, "deleted": False} for i, n in enumerate(projects)],
+        "entries": [{"id": f"e{i}", "project": f"p{projects.index(p)}", "day": d, "hours": h, "position": i, "deleted": False}
+                    for i, (p, d, h) in enumerate(entries)],
+    }
+
+
+# ---- Adding, and keeping
+
+def test_starts_empty_then_keeps_what_is_added(app):
+    assert app.page.locator(".empty").is_visible()
+    app.add("Acme")
+    assert app.day(YESTERDAY) == [("Acme", 2)]
+    app.tile("Acme").locator(".name").click()
+    app.reload()
+    assert app.day(YESTERDAY) == [("Acme", 2), ("Acme", 2)]
+    assert app.tiles() == ["Acme"]
+
+
+def test_dragging_a_project_adds_two_hours(start):
+    app = start(data=sample([("Acme", YESTERDAY, 2)]))
+    app.drag(app.tile("Garden"), app.column(MON), 0.3)
+    app.drag(app.tile("Admin"), app.column(TODAY), 0.3)
+    assert (app.day(MON), app.day(TODAY)) == ([("Garden", 2)], [("Admin", 2)])
+
+
+def test_dragging_a_new_project_creates_it(app):
+    app.page.fill("#find", "R&D <b>")
+    app.drag(app.page.locator(".new"), app.column(MON), 0.3)
+    assert app.day(MON) == [("R&D <b>", 2)]
+    assert app.page.input_value("#find") == ""
+    assert app.tiles() == ["R&D <b>"]
+
+
+def test_a_day_holds_24_hours(start):
+    app = start(data=sample([("Acme", YESTERDAY, 23)]))
+    app.tile("Garden").locator(".name").click()
+    assert app.day(YESTERDAY) == [("Acme", 23), ("Garden", 1)]
+    app.add("Something new")
+    assert app.page.locator("#message").is_visible()
+    assert len(app.day(YESTERDAY)) == 2
+    assert "Something new" not in app.page.evaluate("data.projects.map(p => p.name)")
+
+
+# ---- Blocks
+
+@pytest.mark.parametrize("at, expected", [(0.9, ["Garden", "Acme"]), (0.1, ["Acme", "Garden"]), (0.5, ["Acme", "Garden", "Acme"])])
+def test_where_it_is_dropped_counts(start, at, expected):
+    app = start(data=sample([("Acme", YESTERDAY, 5)]))
+    app.drag(app.tile("Garden"), app.block(YESTERDAY, "Acme"), at)
+    assert app.on_screen(YESTERDAY) == expected
+    if len(expected) == 3:
+        assert app.day(YESTERDAY) == [("Acme", 2.5), ("Garden", 2), ("Acme", 2.5)]
+
+
+def test_reorder_then_move_to_another_day(start):
+    app = start(data=sample([("Acme", YESTERDAY, 2), ("Garden", YESTERDAY, 1), ("Admin", YESTERDAY, 3), ("Acme", MON, 1)]))
+    app.drag(app.block(YESTERDAY, "Admin"), app.block(YESTERDAY, "Acme"), 0.9)
+    assert app.on_screen(YESTERDAY) == ["Admin", "Acme", "Garden"]
+    app.drag(app.block(YESTERDAY, "Acme"), app.column(MON), 0.3)
+    assert (app.on_screen(YESTERDAY), app.on_screen(MON)) == (["Admin", "Garden"], ["Acme", "Acme"])
+    app.reload()
+    assert app.on_screen(YESTERDAY) == ["Admin", "Garden"]
+
+
+def test_dropping_back_in_place_changes_nothing(start):
+    app = start(data=sample([("Acme", YESTERDAY, 2), ("Garden", YESTERDAY, 2)]))
+    app.drag(app.block(YESTERDAY, "Garden"), app.column(YESTERDAY), 0.3)
+    assert app.page.locator("#undo").is_disabled()
+
+
+def test_resize_and_delete(start):
+    app = start(data=sample([("Acme", YESTERDAY, 2)]))
+    box, mouse = app.block(YESTERDAY, "Acme").locator(".grip").bounding_box(), app.page.mouse
+    mouse.move(box["x"] + 40, box["y"] + 4)
+    mouse.down()
+    mouse.move(box["x"] + 40, box["y"] + 4 - 60, steps=6)
+    mouse.up()
+    assert app.day(YESTERDAY) == [("Acme", 3.5)]
+    app.settle()
+    app.block(YESTERDAY, "Acme").locator(".del").click()
+    assert app.day(YESTERDAY) == []
+    assert app.page.evaluate("data.entries.length") == 1  # marked as deleted, not removed
+
+
+def test_escape_cancels_a_drag(start):
+    app = start(data=sample([("Acme", YESTERDAY, 2)]))
+    app.drag(app.tile("Garden"), app.column(MON), 0.3, drop=False)
+    app.page.keyboard.press("Escape")
+    app.page.mouse.up()
+    assert app.day(MON) == []
+    assert app.page.locator(".floating").count() == 0
+
+
+# ---- Undo
+
+def test_undo_goes_back_step_by_step(start):
+    app = start(data=sample([("Acme", YESTERDAY, 4)]))
+    app.drag(app.tile("Garden"), app.block(YESTERDAY, "Acme"), 0.5)
+    app.block(YESTERDAY, "Garden").locator(".del").click()
+    app.settle()
+    app.page.click("#undo")
+    assert app.day(YESTERDAY) == [("Acme", 2), ("Garden", 2), ("Acme", 2)]
+    app.page.click("#undo")
+    assert app.day(YESTERDAY) == [("Acme", 4)]
+    assert app.page.locator("#undo").is_disabled()
+    app.reload()
+    assert app.day(YESTERDAY) == [("Acme", 4)]
+
+
+def test_undo_covers_stars_and_new_projects(app):
+    app.add("Acme")
+    app.page.click(".star")
+    assert app.page.get_attribute(".star", "aria-pressed") == "true"
+    app.page.keyboard.press("Control+z")
+    assert app.page.get_attribute(".star", "aria-pressed") == "false"
+    app.page.click("#undo")
+    assert app.tiles() == []
+
+
+def test_undo_shows_the_day_it_changed(start):
+    app = start(data=sample([("Acme", YESTERDAY, 2)]))
+    app.tile("Acme").locator(".name").click()
+    app.page.click("#prev")
+    app.settle()
+    app.page.click("#undo")
+    assert app.column(YESTERDAY).is_visible()
+
+
+# ---- Projects
+
+def test_search_shows_the_best_match_next_to_the_field(start):
+    app = start(data=sample([("Admin", YESTERDAY, 1)], projects=("Garden shed", "Réunion", "Admin", "Old garden")))
+    app.page.fill("#find", "gard")
+    assert app.tiles() == ["Create “gard”", "Old garden", "Garden shed"]
+    app.page.fill("#find", "reunion")
+    assert app.tiles() == ["Réunion"]
+    app.page.press("#find", "Escape")
+    assert len(app.tiles()) == 4
+
+
+def test_seven_favourites_then_make_room(start):
+    names = tuple(f"P{i}" for i in range(9))
+    app = start(data=sample([("P8", YESTERDAY, 1)], stars=list(names[:7]), projects=names))
+    app.page.fill("#find", "P8")
+    app.page.click(".star")
+    assert app.page.locator("#full").is_visible()
+    app.page.click("#full [data-close]")
+    assert app.page.input_value("#find") == "P8"
+    app.page.click(".star")
+    app.page.locator(".swap", has_text="P2").click()
+    assert app.tiles() == ["P0", "P1", "P8", "P3", "P4", "P5", "P6"]
+
+
+def test_tiles_follow_the_days_used_not_the_hours(start):
+    names = tuple(f"P{i}" for i in range(9))
+    days = [f"2026-12-{d}" for d in (14, 15, 16)]
+    entries = [(p, d, 0.5) for p in names[:7] for d in days] + [("P8", YESTERDAY, 12)]
+    app = start(data=sample(entries, projects=names))
+    assert sorted(app.tiles()) == sorted(names[:7])
+
+
+# ---- Dates
+
+def test_moving_through_the_dates(start):
+    app = start(data=sample([("Acme", "2026-12-15", 3)]))
+    assert app.page.locator("#week .day").count() == 7
+    app.page.click("#prev")
+    assert app.page.locator(".big h2").inner_text() == "Tue 15"
+    app.tile("Acme").locator(".name").click()
+    assert app.day("2026-12-15") == [("Acme", 3), ("Acme", 2)]
+    app.page.click("#back")
+    assert app.page.locator(".big h2").inner_text() == "Yesterday"
+    assert app.page.locator("#next").is_disabled()
+
+
+def test_the_date_changes_while_the_app_is_open(app):
+    app.add("Acme")
+    app.page.clock.set_fixed_time(datetime(2026, 12, 24, 0, 5))
+    app.page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+    assert app.column(TODAY).get_attribute("class") == "day big"
+    assert app.day(YESTERDAY) == [("Acme", 2)]
+
+
+def test_days_survive_clock_changes(start):
+    app = start(now=datetime(2026, 3, 31, 0, 30))  # summer time began on Sunday 29 March
+    days = app.page.evaluate("[...document.querySelectorAll('#week .day')].map(d => d.dataset.day)")
+    assert days == [f"2026-03-{d}" for d in range(24, 31)]
+
+
+@pytest.mark.parametrize("width, days", [(1180, 7), (820, 4), (744, 3), (390, 3)])
+def test_days_shown_follow_the_width(start, width, days):
+    app = start(viewport={"width": width, "height": 1000})
+    app.page.wait_for_function(f"document.querySelectorAll('#week .day').length === {days}")
+    assert app.page.evaluate("document.documentElement.scrollWidth") == width
+
+
+# ---- Files
+
+def test_excel_export(start, tmp_path):
+    app = start(data=sample([("Garden", MON, 1), ("Acme", MON, 1.5), ("Garden", MON, 2), ("Acme", "2026-11-30", 8)]))
+    app.page.click("#open-menu")
+    app.page.click("#open-export")
+    assert app.page.locator("#summary").inner_text() == "No time logged in this period."
+    app.page.click('[data-period="thisMonth"]')
+    assert app.page.locator("#summary").inner_text() == "4.5h across 2 projects"
+    with app.page.expect_download() as download:
+        app.page.click("#download")
+    download.value.save_as(tmp_path / "out.xlsx")
+    book = openpyxl.load_workbook(tmp_path / "out.xlsx")
+    day = datetime(2026, 12, 21)
+    assert list(book["Time"].values) == [("Date", "Project", "Hours"), (day, "Acme", 1.5), (day, "Garden", 3)]
+    assert list(book["Totals"].values)[1:] == [("Garden", 3), ("Acme", 1.5), ("Total", "=SUM(B2:B3)")]
+
+
+def test_back_up_then_restore(start, tmp_path):
+    app = start(data=sample([("Acme", YESTERDAY, 2)]))
+    app.page.click("#open-menu")
+    with app.page.expect_download() as download:
+        app.page.click("#backup")
+    path = tmp_path / "backup.json"
+    download.value.save_as(path)
+    app.block(YESTERDAY, "Acme").locator(".del").click()
+    app.page.set_input_files("#restore-file", path)
+    app.page.locator("#confirm[open]").wait_for()
+    assert "2h in 3 projects" in app.page.locator("#confirm-text").inner_text()
+    app.page.click("#confirm-replace")
+    assert app.day(YESTERDAY) == [("Acme", 2)]
+    app.page.click("#undo")
+    assert app.day(YESTERDAY) == []
+
+
+@pytest.mark.parametrize("text", ["not json", "{}", json.dumps({**sample([("Acme", MON, 2)]), "projects": []}),
+                                  json.dumps(sample([("Acme", MON, 2.2)])), json.dumps(sample([("Acme", "2026-02-30", 2)]))])
+def test_a_wrong_file_is_refused(start, tmp_path, text):
+    app = start(data=sample([("Acme", YESTERDAY, 2)]))
+    (tmp_path / "wrong.json").write_text(text)
+    app.page.set_input_files("#restore-file", tmp_path / "wrong.json")
+    app.page.locator("#message").wait_for()
+    assert app.day(YESTERDAY) == [("Acme", 2)]
+
+
+def test_unreadable_data_is_kept_aside(start):
+    app = start(data='{"broken')
+    assert app.page.locator("#message").is_visible()
+    app.add("Acme")
+    assert app.page.evaluate("Object.keys(localStorage).filter(k => k.includes('unreadable')).map(k => localStorage[k])") == ['{"broken']
+
+
+def test_reminder_to_back_up(start):
+    app = start(data={**sample([("Acme", YESTERDAY, 2)]), "settings": {"firstUse": "2026-12-01"}})
+    assert app.page.locator("#banner").is_visible()
+    app.page.click("#banner-hide")
+    app.reload()
+    assert not app.page.locator("#banner").is_visible()
+
+
+def test_an_ipad_in_safari_is_told_to_install(app):
+    app.page.evaluate("""() => {
+        Object.defineProperty(navigator, 'standalone', { value: false });
+        Object.defineProperty(navigator, 'maxTouchPoints', { value: 5 });
+        showBanner();
+    }""")
+    assert "Add to Home Screen" in app.page.locator("#banner-text").inner_text()
+    app.page.click("#banner-act")
+    assert not app.page.locator("#banner").is_visible()
+
+
+# ---- Languages
+
+def test_french(start, tmp_path):
+    app = start(data=sample([("Acme", YESTERDAY, 2.5)]), locale="fr-FR")
+    assert app.page.locator(".big h2").inner_text() == "Hier"
+    assert re.fullmatch(r"2,5\s?h", app.page.locator(".big .day-hours").inner_text())
+    app.page.click("#open-menu")
+    app.page.select_option("#language", "en")
+    assert app.page.locator(".big h2").inner_text() == "Yesterday"
+    app.reload()
+    assert app.page.locator(".big h2").inner_text() == "Yesterday"
+
+
+def test_other_languages_get_english(start):
+    assert start(locale="de-DE").page.locator(".big h2").inner_text() == "Yesterday"
+
+
+# ---- Touch (simulated; only Chromium can)
+
+def test_by_touch(start, engine):
+    if engine != "chromium":
+        pytest.skip("Playwright can only simulate touch drags in Chromium")
+    app = start(data=sample([("Acme", YESTERDAY, 4)]), has_touch=True, is_mobile=True, viewport={"width": 1180, "height": 820})
+    touch = app.context.new_cdp_session(app.page)
+
+    def swipe(source, target_x, target_y, grab=0.5):
+        app.settle()
+        box = source.bounding_box()
+        x, y = box["x"] + box["width"] / 2, box["y"] + box["height"] * grab
+        send = lambda kind, *points: touch.send("Input.dispatchTouchEvent", {"type": kind, "touchPoints": [{"x": a, "y": b} for a, b in points]})
+        send("touchStart", (x, y))
+        for i in range(1, 7):
+            send("touchMove", (x + (target_x(x) - x) * i / 6, y + (target_y(y) - y) * i / 6))
+        send("touchEnd")
+        app.settle()
+
+    target = app.block(YESTERDAY, "Acme").bounding_box()
+    swipe(app.tile("Garden"), lambda x: target["x"] + 60, lambda y: target["y"] + target["height"] / 2)
+    assert app.day(YESTERDAY) == [("Acme", 2), ("Garden", 2), ("Acme", 2)]
+    swipe(app.block(YESTERDAY, "Garden").locator(".grip"), lambda x: x, lambda y: y - 48)
+    assert app.day(YESTERDAY)[1] == ("Garden", 3)
+    app.block(YESTERDAY, "Garden").locator(".del").tap()
+    app.tile("Admin").locator(".name").tap()
+    assert app.day(YESTERDAY) == [("Acme", 2), ("Acme", 2), ("Admin", 2)]
+
+
+# ---- Offline
+
+def test_works_offline(start, engine):
+    if engine != "chromium":
+        pytest.skip("Playwright only supports service workers in Chromium")
+    app = start(service_workers="allow")
+    app.add("Acme")
+    app.page.evaluate("navigator.serviceWorker.ready")
+    app.page.wait_for_function("navigator.serviceWorker.controller")
+    app.context.set_offline(True)
+    app.reload()
+    assert app.day(YESTERDAY) == [("Acme", 2)]
+
+
+def test_the_release_is_stamped():
+    assert subprocess.run([sys.executable, ROOT / "release.py", "--check"], capture_output=True).returncode == 0
