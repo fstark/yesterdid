@@ -88,18 +88,20 @@ function say(text, action) {
 for (const dialog of document.querySelectorAll('dialog')) dialog.addEventListener('close', () => { if (dialog.contains($('message'))) document.body.append($('message')); });
 onSaveError = () => say(t('saveFailed'));
 
-// The line above the days: how to install on an iPad, or a reminder to back up
+// The line above the days: how to install on an iPad, a problem with the automatic backup, or a reminder to back up
 function showBanner() {
   const { firstUse, lastBackup, installSeen, reminded } = data.settings;
   // standalone is false in Safari and true from the home screen; Macs have it too, but no touch screen
   const install = navigator.standalone === false && navigator.maxTouchPoints > 1 && !installSeen;
-  const since = lastBackup ?? firstUse;
-  const remind = !install && since && daysBetween(since, today()) > 7 && reminded !== today() && liveEntries().length > 0;
-  $('banner').hidden = !install && !remind;
-  $('banner-text').textContent = install ? t('install') : t(lastBackup ? 'remind' : 'remindNever');
-  $('banner-act').textContent = t(install ? 'understood' : 'backupNow');
-  $('banner-act').onclick = install ? () => { data.settings.installSeen = true; save(); showBanner(); } : backUp;
-  $('banner-hide').hidden = install;
+  const stuck = !install && remote() && trouble, sentAt = remote()?.sentAt;
+  const lastCopy = [lastBackup, sentAt && isoDay(new Date(sentAt))].filter(Boolean).sort().at(-1), since = lastCopy ?? firstUse;
+  const remind = !install && !stuck && (!remote() || remote().pending) && since && daysBetween(since, today()) > 7
+    && reminded !== today() && liveEntries().length > 0;
+  $('banner').hidden = !install && !stuck && !remind;
+  $('banner-text').textContent = install ? t('install') : stuck ? serverStatus() : t(lastCopy ? 'remind' : 'remindNever');
+  $('banner-act').textContent = t(install ? 'understood' : stuck ? 'solve' : 'backupNow');
+  $('banner-act').onclick = install ? () => { data.settings.installSeen = true; save(); showBanner(); } : stuck ? solveTrouble : backUp;
+  $('banner-hide').hidden = install || Boolean(stuck);
   $('banner-hide').textContent = t('later1');
 }
 $('banner-hide').addEventListener('click', () => { data.settings.reminded = today(); save(); showBanner(); });
@@ -203,7 +205,7 @@ $('goto').addEventListener('change', ev => { if (ev.target.value) goTo(ev.target
 $('find').addEventListener('input', ev => { query = ev.target.value.trim(); draw(); });
 $('open-menu').addEventListener('click', () => {
   const { lastBackup } = data.settings;
-  $('last-backup').textContent = lastBackup ? t('lastBackup', { day: longDay(lastBackup) }) : t('neverBackedUp');
+  $('last-backup').textContent = remote() ? serverStatus() : lastBackup ? t('lastBackup', { day: longDay(lastBackup) }) : t('neverBackedUp');
   $('version').textContent = t('version', { version: APP_VERSION });
   $('language').value = data.settings.language ?? '';
   $('menu').showModal();
@@ -271,4 +273,5 @@ window.addEventListener('storage', ev => {
 new ResizeObserver(() => requestAnimationFrame(() => { if (fit() !== count) render(); })).observe($('week'));
 navigator.storage?.persist?.(); // asks the browser not to clear the data when space runs low
 
+watchServer();
 watchForUpdates();

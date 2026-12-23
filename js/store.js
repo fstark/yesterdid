@@ -20,6 +20,7 @@ const yesterday = () => addDays(today(), -1);
 const emptyData = () => ({ format: 'yesterdid', version: 1, projects: [], entries: [], autos: { day: '', ids: [] }, settings: {} });
 let data = emptyData();
 let onSaveError = () => {};
+let onChange = () => {}; // the user's projects or hours changed; called just before saving
 const newId = () => [...crypto.getRandomValues(new Uint8Array(10))].map(b => b.toString(16).padStart(2, '0')).join('');
 
 // Whether something read from a file or from storage really is our data
@@ -86,6 +87,7 @@ function commit() {
     if (undoable.length > 100) undoable.shift();
     redoable.length = 0; // a new change: what was undone can't come back
     data.settings.firstUse ??= today();
+    onChange();
     save();
   }
   before = null;
@@ -118,6 +120,7 @@ function travel(from, to) {
   }
   data.autos = old.autos;
   settleTiles();
+  onChange();
   save();
   return [...days];
 }
@@ -238,5 +241,6 @@ function restoreBackup(backup) {
   data.autos = backup.autos;
   data.settings.firstUse ??= today();
   settleTiles();
+  onChange();
   save();
 }
