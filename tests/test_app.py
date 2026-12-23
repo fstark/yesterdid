@@ -151,6 +151,46 @@ def test_undo_shows_the_day_it_changed(start):
     assert app.column(YESTERDAY).is_visible()
 
 
+def test_redo_brings_back_what_was_undone(start):
+    app = start(data=sample([("Acme", YESTERDAY, 4)]))
+    split = [("Acme", 2), ("Garden", 2), ("Acme", 2)]
+    app.drag(app.tile("Garden"), app.block(YESTERDAY, "Acme"), 0.5)
+    app.block(YESTERDAY, "Garden").locator(".del").click()
+    app.settle()
+    assert app.page.locator("#redo").is_disabled()
+    app.page.click("#undo")
+    app.page.click("#undo")
+    assert app.day(YESTERDAY) == [("Acme", 4)]
+    app.page.click("#redo")
+    assert app.day(YESTERDAY) == split
+    app.page.click("#redo")
+    assert app.day(YESTERDAY) == [("Acme", 2), ("Acme", 2)]
+    assert app.page.locator("#redo").is_disabled()
+    app.page.click("#undo")
+    assert app.day(YESTERDAY) == split
+    app.reload()
+    assert app.day(YESTERDAY) == split
+
+
+def test_a_new_change_ends_redo(app):
+    app.add("Acme")
+    app.add("Garden")
+    app.page.click("#undo")
+    assert app.tiles() == ["Acme"]
+    app.tile("Acme").locator(".name").click()
+    assert app.page.locator("#redo").is_disabled()
+
+
+@pytest.mark.parametrize("keys", ["Control+Shift+z", "Meta+Shift+z", "Control+y"])
+def test_redo_with_the_keyboard(app, keys):
+    app.add("Acme")
+    app.page.locator("h1").click()
+    app.page.keyboard.press("Control+z")
+    assert app.tiles() == []
+    app.page.keyboard.press(keys)
+    assert app.day(YESTERDAY) == [("Acme", 2)]
+
+
 # ---- Projects
 
 def test_search_shows_the_best_match_next_to_the_field(start):
@@ -490,6 +530,9 @@ def installed(browsers, tmp_path):
 
 def test_updates_itself_and_carries_on(installed):
     page, publish = installed
+    page.locator("#projects .name").click()
+    page.locator("#projects .name").click()
+    page.click("#undo")
     before = page.evaluate("[end, liveEntries().length]")
     page.fill("#find", "typing")
     publish()
@@ -499,6 +542,12 @@ def test_updates_itself_and_carries_on(installed):
     page.locator("#message", has_text="Updated to version 9.9.9").wait_for()
     assert page.evaluate("[end, liveEntries().length]") == before
     page.click("#undo")
+    assert page.evaluate("liveEntries().length") == 1
+    page.click("#redo")  # undone before the update
+    page.click("#redo")
+    assert page.evaluate("liveEntries().length") == 3
+    for _ in range(3):
+        page.click("#undo")
     assert page.evaluate("liveEntries().length") == 0
     assert page.locator("#back").is_hidden() and page.locator(".big h2").inner_text() == "The day before"
 

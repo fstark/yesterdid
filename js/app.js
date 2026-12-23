@@ -60,6 +60,7 @@ function render() {
   $('goto').value = end;
   $('next').disabled = $('back').hidden = atYesterday;
   $('undo').disabled = !undoable.length;
+  $('redo').disabled = !redoable.length;
   const list = tiles();
   $('projects').className = query ? 'search' : '';
   $('projects').innerHTML = list.length ? list.join('') : `<p class="empty">${t('empty')}</p>`;
@@ -132,10 +133,11 @@ function dropStar(id, target, after) {
   change(() => moveStar(id, target, after));
   draw();
 }
-function undoLast() {
-  const days = undo();
+// step: undo or redo
+function stepThrough(step) {
+  const days = step();
   if (!days) return;
-  // Show what was undone if it is out of sight
+  // Show what changed if it is out of sight
   if (days.length && !days.some(isShown)) goTo(days.sort().at(-1));
   else draw();
 }
@@ -180,7 +182,8 @@ document.addEventListener('click', ev => {
 $('prev').addEventListener('click', goEarlier);
 $('next').addEventListener('click', goLater);
 $('back').addEventListener('click', () => goTo(yesterday()));
-$('undo').addEventListener('click', undoLast);
+$('undo').addEventListener('click', () => stepThrough(undo));
+$('redo').addEventListener('click', () => stepThrough(redo));
 // A transparent date field covers the dates; tapping it opens the calendar, but a mouse needs this nudge
 $('goto').addEventListener('click', ev => { try { ev.target.showPicker(); } catch { /* the field still works by itself */ } });
 $('goto').addEventListener('change', ev => { if (ev.target.value) goTo(ev.target.value); });
@@ -204,7 +207,8 @@ document.addEventListener('keydown', ev => {
   if (document.querySelector('dialog[open]')) return; // dialogs handle their own keys
   if (dragged || resizing) return;
   const command = ev.metaKey || ev.ctrlKey, typing = ev.target.matches('input') && ev.target.value;
-  if (command && !ev.shiftKey && ev.key.toLowerCase() === 'z' && !typing) { ev.preventDefault(); return undoLast(); }
+  const key = ev.key.toLowerCase(), step = !command ? null : key === 'z' ? (ev.shiftKey ? redo : undo) : key === 'y' && ev.ctrlKey ? redo : null;
+  if (step && !typing) { ev.preventDefault(); return stepThrough(step); }
   if (!ev.target.matches('input') && !command && !ev.altKey) {
     if (ev.key === 'ArrowLeft') return goEarlier();
     if (ev.key === 'ArrowRight') return goLater();
@@ -230,6 +234,7 @@ setLanguage(data.settings.language);
 if (carried) {
   if (carried.end < end) end = carried.end;
   undoable.push(...carried.undo);
+  redoable.push(...carried.redo ?? []); // versions before 0.1.2 had none
 }
 refreshTiles();
 render();
@@ -242,7 +247,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) chec
 window.addEventListener('storage', ev => {
   if (ev.key !== KEY || busy()) return;
   load();
-  undoable.length = 0;
+  undoable.length = redoable.length = 0;
   render();
 });
 // Turning the tablet or resizing the window changes how many days fit; the big day stays the same

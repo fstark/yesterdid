@@ -2,7 +2,7 @@
 const LANG_EN = {
   yesterday: 'Yesterday', today: 'Today', hours: '{n}h',
   earlier: 'Earlier days', later: 'Later days', goTo: 'Go to a date', back: 'Yesterday',
-  undo: 'Undo', menu: 'Menu', close: 'Close', cancel: 'Cancel',
+  undo: 'Undo', redo: 'Redo', menu: 'Menu', close: 'Close', cancel: 'Cancel',
   find: 'Find or create a project', create: 'Create “{name}”', favourite: 'Favourite: {name}',
   empty: 'No projects yet. Type a name below to create your first one.',
   hintYesterday: 'Drag a project onto a day to add 2h. Tap it to add 2h to yesterday.',

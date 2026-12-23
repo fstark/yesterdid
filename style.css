@@ -21,6 +21,8 @@ header{display:flex;flex-wrap:wrap;align-items:center;gap:4px 20px;padding:20px 
 .range{position:relative;display:grid;place-items:center;min-width:210px;height:44px;padding:0 14px;border-radius:12px;background:var(--card);font-weight:600}
 .range:focus-within{outline:3px solid var(--focus)}
 #goto{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;border:0;opacity:0;cursor:pointer}
+.arrow{display:grid;place-items:center;width:44px;padding:0}
+.arrow svg{width:22px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 .tools{display:flex;gap:4px;margin-left:auto}
 #banner{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:12px;padding:10px 10px 10px 18px;border-radius:16px;background:var(--full)}
 #banner p{flex:1 1 280px;margin:0}
