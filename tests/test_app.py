@@ -317,6 +317,58 @@ def test_moving_through_the_dates(start):
     assert app.page.locator("#next").is_disabled()
 
 
+SHOWN = "[...document.querySelectorAll('#week .day')].map(d => d.dataset.day)"
+
+
+def test_tapping_a_day_makes_it_the_big_one(start):
+    app = start(data=sample([("Acme", MON, 2)]))
+    before = app.page.evaluate(SHOWN)
+    width = app.column(MON).bounding_box()["width"]
+    app.block(MON, "Acme").locator("span").click()  # anywhere in the column
+    app.settle()
+    assert app.page.evaluate(SHOWN) == before
+    assert app.column(MON).bounding_box()["width"] > width * 1.5
+    assert app.page.locator(".big").count() == 1
+    app.tile("Garden").locator(".name").click()
+    assert app.day(MON) == [("Acme", 2), ("Garden", 2)]
+    app.column(TODAY).click(position={"x": 40, "y": 200})
+    app.add("Admin")
+    assert app.day(TODAY) == [("Admin", 2)]
+    assert "to today" in app.page.locator("#hint").inner_text()
+    app.page.click("#back")
+    assert app.page.locator(".big h2").inner_text() == "Yesterday"
+    assert app.page.locator("#back").is_hidden()
+
+
+def test_choosing_a_day_with_the_keyboard(start):
+    app = start(data=sample([("Acme", MON, 2)]))
+    app.column(MON).locator(".day-name").focus()
+    app.page.keyboard.press("Enter")
+    assert app.column(MON).locator(".day-name").get_attribute("aria-pressed") == "true"
+    assert app.page.evaluate("document.activeElement.closest('.day')?.dataset.day") == MON
+
+
+def test_dragging_does_not_change_the_big_day(start):
+    app = start(data=sample([("Acme", MON, 2)]))
+    app.drag(app.tile("Garden"), app.column(MON), 0.3)
+    assert app.page.locator(".big h2").inner_text() == "Yesterday"
+
+
+def test_the_big_day_stays_when_the_screen_gets_narrower(app):
+    app.page.evaluate("goTo('2026-12-17')")
+    app.page.set_viewport_size({"width": 744, "height": 1000})
+    app.page.wait_for_function("document.querySelectorAll('#week .day').length === 3")
+    assert app.page.evaluate(SHOWN) == ["2026-12-17", "2026-12-18", "2026-12-19"]
+    assert "big" in app.column("2026-12-17").get_attribute("class")
+
+
+def test_a_new_day_starts_from_yesterday_again(app):
+    app.column(MON).click(position={"x": 40, "y": 200})
+    app.page.clock.set_fixed_time(datetime(2026, 12, 24, 8, 0))
+    app.page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+    assert app.page.locator(".big h2").inner_text() == "Yesterday"
+
+
 def test_today_follows_yesterday_and_counts(start):
     app = start(data=sample([("Acme", YESTERDAY, 2)]))
     shown = "[...document.querySelectorAll('#week .day')].map(d => d.dataset.day)"
@@ -533,14 +585,14 @@ def test_updates_itself_and_carries_on(installed):
     page.locator("#projects .name").click()
     page.locator("#projects .name").click()
     page.click("#undo")
-    before = page.evaluate("[end, liveEntries().length]")
+    before = page.evaluate("[active, last, liveEntries().length]")
     page.fill("#find", "typing")
     publish()
     page.wait_for_timeout(4500)
     assert page.input_value("#find") == "typing"  # not while something is being typed
     page.press("#find", "Escape")
     page.locator("#message", has_text="Updated to version 9.9.9").wait_for()
-    assert page.evaluate("[end, liveEntries().length]") == before
+    assert page.evaluate("[active, last, liveEntries().length]") == before
     page.click("#undo")
     assert page.evaluate("liveEntries().length") == 1
     page.click("#redo")  # undone before the update

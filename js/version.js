@@ -1,2 +1,2 @@
 // Written by release.py
-const APP_VERSION = '0.1.2';
+const APP_VERSION = '0.1.3';

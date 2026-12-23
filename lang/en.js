@@ -7,6 +7,8 @@ const LANG_EN = {
   empty: 'No projects yet. Type a name below to create your first one.',
   hintYesterday: 'Drag a project onto a day to add 2h. Tap it to add 2h to yesterday.',
   hintDay: 'Drag a project onto a day to add 2h. Tap it to add 2h to {day}.',
+  hintToday: 'Drag a project onto a day to add 2h. Tap it to add 2h to today.',
+  hintPick: 'Tap another day to choose it.',
   hintFind: 'Press Enter to add 2h with the outlined project, or drag any of them.',
   deleteBlock: 'Delete {name}, {hours}',
   dayFull: 'A day can’t hold more than 24 hours.',

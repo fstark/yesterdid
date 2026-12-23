@@ -7,6 +7,8 @@ const LANG_FR = {
   empty: 'Aucun projet pour l’instant. Saisir un nom ci-dessous pour créer le premier.',
   hintYesterday: 'Glisser un projet sur un jour pour ajouter 2 h. Le toucher ajoute 2 h à hier.',
   hintDay: 'Glisser un projet sur un jour pour ajouter 2 h. Le toucher ajoute 2 h au {day}.',
+  hintToday: 'Glisser un projet sur un jour pour ajouter 2 h. Le toucher ajoute 2 h à aujourd’hui.',
+  hintPick: 'Toucher un autre jour pour le choisir.',
   hintFind: 'Entrée ajoute 2 h avec le projet encadré. On peut aussi les glisser.',
   deleteBlock: 'Supprimer {name}, {hours}',
   dayFull: 'Une journée ne peut pas dépasser 24 heures.',
