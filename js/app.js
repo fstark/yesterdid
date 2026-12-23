@@ -27,11 +27,20 @@ function tile(project, best) {
   return `<div class="project${best ? ' best' : ''}" data-project="${project.id}" style="--c:${project.color}"><span class="name" role="button" tabindex="0">${name}</span>${
     hours ? `<small>${showHours(hours)}</small>` : ''}<button class="star" data-star="${project.id}" aria-pressed="${starred}" aria-label="${esc(t('favourite', { name: project.name }))}">${starred ? '★' : '☆'}</button></div>`;
 }
+const closedNamed = name => liveProjects().find(p => p.closed && plain(p.name) === plain(name));
+function newProject() {
+  const old = closedNamed(query);
+  if (!old) return createProject(query);
+  old.closed = false;
+  return old.id;
+}
 function tiles() {
   if (!query) return tileIds().map(id => tile(projectById(id)));
   const found = matches(), exact = found.some(p => plain(p.name) === plain(query));
   const list = found.slice(0, exact ? SLOTS : SLOTS - 1).map((p, n) => tile(p, n === 0));
-  if (!exact) list.push(`<div class="project new${found.length ? '' : ' best'}" data-project="new"><span class="name" role="button" tabindex="0">${esc(t('create', { name: query }))}</span></div>`);
+  // 'new' creates the project, or reopens the closed one that has this name
+  if (!exact) list.push(`<div class="project new${found.length ? '' : ' best'}" data-project="new"><span class="name" role="button" tabindex="0">${
+    esc(closedNamed(query) ? t('reopenNamed', { name: closedNamed(query).name }) : t('create', { name: query }))}</span></div>`);
   return list.reverse(); // the best match sits next to the field
 }
 function block(entry) {
@@ -60,12 +69,19 @@ function render() {
 }
 
 let messageTimer;
-function say(text) {
-  $('message').textContent = text;
-  $('message').hidden = false;
+// A short message, with a button if there is something to do about it: { label, run }
+function say(text, action) {
+  const box = $('message'), [span, button] = box.children;
+  span.textContent = text;
+  button.hidden = !action;
+  button.textContent = action?.label;
+  button.onclick = () => { box.hidden = true; action.run(); };
+  (document.querySelector('dialog[open]') ?? document.body).append(box); // an open dialog would hide it
+  box.hidden = false;
   clearTimeout(messageTimer);
-  messageTimer = setTimeout(() => { $('message').hidden = true; }, 5000);
+  messageTimer = setTimeout(() => { box.hidden = true; }, action ? 10000 : 5000);
 }
+for (const dialog of document.querySelectorAll('dialog')) dialog.addEventListener('close', () => { if (dialog.contains($('message'))) document.body.append($('message')); });
 onSaveError = () => say(t('saveFailed'));
 
 // The line above the days: how to install on an iPad, or a reminder to back up
@@ -96,7 +112,7 @@ function dropTime({ project, entry }, day, spot, from, duration = 240) {
   let id = null;
   change(() => {
     if (entry) id = moveTime(entry, day, spot);
-    else if (dayTotal(day) < DAY_HOURS) id = addTime(project === 'new' ? createProject(query) : project, day, spot);
+    else if (dayTotal(day) < DAY_HOURS) id = addTime(project === 'new' ? newProject() : project, day, spot);
   });
   if (!id) say(t('dayFull'));
   else if (!entry && query) {
@@ -105,6 +121,10 @@ function dropTime({ project, entry }, day, spot, from, duration = 240) {
   }
   draw(id ? { placed: { id, from, duration } } : {});
 }
+function dropStar(id, target, after) {
+  change(() => moveStar(id, target, after));
+  draw();
+}
 function undoLast() {
   const days = undo();
   if (!days) return;
@@ -112,6 +132,14 @@ function undoLast() {
   const hidden = days.filter(day => day !== today());
   if (hidden.length && !hidden.some(isShown)) goTo(hidden.sort().at(-1));
   else draw();
+}
+// A new favourite may have the colour of another tile: offer to change it
+function checkColor(id) {
+  const twin = colorTwin(id), color = freeColor(id);
+  if (!twin || !color) return;
+  say(t('sameColor', { name: projectById(id).name, other: twin.name }), {
+    label: t('changeColor'), run: () => { change(() => { projectById(id).color = color; }); draw(); },
+  });
 }
 function toggleStar(id) {
   const project = projectById(id);
@@ -126,6 +154,7 @@ function toggleStar(id) {
   query = '';
   draw();
   document.querySelector(`[data-star="${id}"]`)?.focus();
+  if (projectById(id).star !== null) checkColor(id);
 }
 
 document.addEventListener('click', ev => {
@@ -138,6 +167,7 @@ document.addEventListener('click', ev => {
     query = '';
     $('full').close();
     draw();
+    checkColor(el.dataset.by);
   } else if (el.hasAttribute('data-close')) el.closest('dialog').close();
   else dropTime({ project: el.dataset.project }, end, {}, el.getBoundingClientRect(), 420);
 });

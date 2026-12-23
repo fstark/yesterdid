@@ -2,8 +2,8 @@
 // Keeps a copy of the app so that it starts offline, and picks up new versions.
 // release.py fills in VERSION from the files' contents: when it changes, browsers fetch the new version in the
 // background and use it the next time the app opens. The user's data is not here and is never touched.
-const VERSION = '5d05661cbe94';
-const FILES = ["./", "index.html", "style.css", "manifest.webmanifest", "lang/en.js", "lang/fr.js", "js/app.js", "js/drag.js", "js/files.js", "js/motion.js", "js/store.js", "js/text.js", "js/xlsx.js", "icons/icon-180.png", "icons/icon-192.png", "icons/icon-512.png", "icons/icon.svg"];
+const VERSION = 'c0d98e370126';
+const FILES = ["./", "index.html", "style.css", "manifest.webmanifest", "lang/en.js", "lang/fr.js", "js/app.js", "js/drag.js", "js/files.js", "js/motion.js", "js/panel.js", "js/store.js", "js/text.js", "js/xlsx.js", "icons/icon-180.png", "icons/icon-192.png", "icons/icon-512.png", "icons/icon.svg"];
 const CACHE = `yesterdid-${VERSION}`;
 
 self.addEventListener('install', ev => {

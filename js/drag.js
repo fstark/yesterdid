@@ -45,10 +45,19 @@ function startDrag(ev) {
   root.setPointerCapture(ev.pointerId); // stays put while the page is redrawn
 }
 const zoneAt = ev => document.elementFromPoint(ev.clientX, ev.clientY)?.closest('[data-day]');
+// A favourite dragged over another one changes places in the list
+function starSpot(ev) {
+  if (!dragged.project || dragged.project === 'new' || query || projectById(dragged.project).star === null) return null;
+  const el = document.elementFromPoint(ev.clientX, ev.clientY)?.closest('#projects [data-project]');
+  if (!el || el === dragged.el || projectById(el.dataset.project).star === null) return null;
+  const box = el.getBoundingClientRect();
+  return { target: el.dataset.project, box, after: ev.clientY > box.top + box.height / 2 };
+}
 function moveDrag(ev) {
   dragged.copy.style.transform = `translate(${ev.clientX - dragged.x}px,${ev.clientY - dragged.y}px) scale(1.04)`;
   clearOver();
-  const zone = zoneAt(ev);
+  const zone = zoneAt(ev), star = starSpot(ev);
+  if (star) Object.assign(marker.style, { display: 'block', left: star.box.left + 'px', width: star.box.width + 'px', top: (star.after ? star.box.bottom + 1 : star.box.top - 5) + 'px' });
   if (!zone) return;
   zone.classList.add('over');
   showMarker(zone, ev.clientY);
@@ -99,10 +108,11 @@ document.addEventListener('pointermove', ev => {
 document.addEventListener('pointerup', ev => {
   if (!ev.isPrimary) return;
   if (dragged) {
-    const zone = zoneAt(ev), { project, entry, copy } = dragged;
+    const zone = zoneAt(ev), { project, entry, copy } = dragged, star = starSpot(ev);
     const spot = zone && dropSpot(zone, ev.clientY), from = copy.getBoundingClientRect();
     endDrag();
     swallowClick();
+    if (star) dropStar(project, star.target, star.after);
     if (zone) dropTime({ project, entry }, zone.dataset.day, { split: spot.split?.dataset.entry, before: spot.before?.dataset.entry }, from);
   } else if (resizing) {
     endResize();

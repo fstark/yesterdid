@@ -179,6 +179,85 @@ def test_tiles_follow_the_days_used_not_the_hours(start):
     assert sorted(app.tiles()) == sorted(names[:7])
 
 
+def open_panel(app, name=None):
+    app.page.click("#open-menu")
+    app.page.click("#open-panel")
+    if name:
+        app.page.locator(".row", has_text=name).click()
+
+
+def test_dragging_favourites_reorders_them(start):
+    app = start(data=sample([], stars=["Acme", "Garden", "Admin"]))
+    app.drag(app.tile("Admin"), app.tile("Acme"), 0.2)
+    assert app.tiles() == ["Admin", "Acme", "Garden"]
+    app.drag(app.tile("Admin"), app.tile("Acme"), 0.8)
+    app.reload()
+    assert app.tiles() == ["Acme", "Admin", "Garden"]
+
+
+def test_panel_moves_favourites(start):
+    app = start(data=sample([], stars=["Acme", "Garden"]))
+    open_panel(app, "Garden")
+    app.page.click('[data-act="moveUp"]')
+    assert app.tiles()[:2] == ["Garden", "Acme"]
+    assert app.page.locator('[data-act="moveUp"]').is_disabled()
+
+
+def test_rename_then_pick_a_colour_in_one_go(start):
+    app = start(data=sample([("Acme", YESTERDAY, 2)]))
+    open_panel(app, "Acme")
+    app.page.fill("#rename", "Café & co")
+    app.page.click('[data-color="#ffe07a"]')  # ends the typing too
+    assert app.day(YESTERDAY) == [("Café & co", 2)]
+    assert app.page.evaluate("projectById('p0').color") == "#ffe07a"
+    assert app.page.input_value("#rename") == "Café & co"
+
+
+@pytest.mark.parametrize("name", ["", "gárden"])
+def test_a_name_must_be_new_and_not_empty(start, name):
+    app = start(data=sample([("Acme", YESTERDAY, 2)]))
+    open_panel(app, "Acme")
+    app.page.fill("#rename", name)
+    app.page.press("#rename", "Enter")
+    assert app.page.input_value("#rename") == "Acme"
+    assert app.page.locator("#message").is_visible() == bool(name)
+    assert app.day(YESTERDAY) == [("Acme", 2)]
+
+
+def test_close_then_reopen_by_typing_its_name(start):
+    app = start(data=sample([("Acme", YESTERDAY, 2)], stars=["Acme"]))
+    open_panel(app, "Acme")
+    assert app.page.locator('[data-act="deleteProject"]').count() == 0  # it has time
+    app.page.click('[data-act="closeProject"]')
+    app.page.click("#panel > [data-close]")
+    assert "Acme" not in app.tiles()
+    assert app.day(YESTERDAY) == [("Acme", 2)]
+    app.page.fill("#find", "acme")
+    assert app.tiles() == ["Reopen “Acme”"]
+    app.page.press("#find", "Enter")
+    assert app.day(YESTERDAY) == [("Acme", 2), ("Acme", 2)]
+    assert app.page.evaluate("liveProjects().length") == 3
+
+
+def test_delete_an_unused_project_then_undo(start):
+    app = start(data=sample([("Acme", YESTERDAY, 2)]))
+    open_panel(app, "Garden")
+    app.page.click('[data-act="deleteProject"]')
+    app.page.click("#panel > [data-close]")
+    assert sorted(app.tiles()) == ["Acme", "Admin"]
+    app.page.click("#undo")
+    assert sorted(app.tiles()) == ["Acme", "Admin", "Garden"]
+
+
+def test_a_favourite_with_a_colour_already_in_the_list(start):
+    app = start(data=sample([], projects=("Acme", "Garden", "Admin", "Piano")))
+    app.page.click('[data-star="p3"]')
+    assert "Piano and Acme have the same colour." in app.page.locator("#message").inner_text()
+    app.page.click("#message button")
+    colors = app.page.evaluate("tileIds().map(id => projectById(id).color)")
+    assert len(set(colors)) == 4
+
+
 # ---- Dates
 
 def test_moving_through_the_dates(start):

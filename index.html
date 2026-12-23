@@ -39,7 +39,7 @@
     <div id="today"></div>
   </section>
 </main>
-<p id="message" role="status" hidden></p>
+<div id="message" role="status" hidden><span></span><button hidden></button></div>
 
 <dialog id="full" aria-labelledby="full-title">
   <h2 id="full-title"></h2>
@@ -49,6 +49,7 @@
 </dialog>
 <dialog id="menu" aria-labelledby="menu-title">
   <h2 id="menu-title" data-t="menu"></h2>
+  <button id="open-panel" data-t="projects"></button>
   <button id="open-export" data-t="exportTitle"></button>
   <button id="backup" data-t="backupNow"></button>
   <button id="restore" data-t="restore"></button>
@@ -56,6 +57,11 @@
   <label class="field"><span data-t="language"></span><select id="language"><option value="" data-t="automatic"></option><option value="en">English</option><option value="fr">Français</option></select></label>
   <button data-close data-t="close"></button>
   <input type="file" id="restore-file" accept=".json,application/json" hidden>
+</dialog>
+<dialog id="panel" aria-labelledby="panel-title">
+  <h2 id="panel-title" data-t="projects"></h2>
+  <div id="list"></div>
+  <button data-close data-t="close"></button>
 </dialog>
 <dialog id="export" aria-labelledby="export-title">
   <h2 id="export-title" data-t="exportTitle"></h2>
@@ -82,5 +88,6 @@
 <script src="js/drag.js"></script>
 <script src="js/files.js"></script>
 <script src="js/app.js"></script>
+<script src="js/panel.js"></script>
 </body>
 </html>

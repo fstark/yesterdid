@@ -212,6 +212,13 @@ function replaceStar(oldId, newOne) {
   projectById(oldId).star = null;
 }
 
+// Puts a favourite just before or after another one
+function moveStar(id, target, after) {
+  const ids = favourites().map(p => p.id).filter(other => other !== id);
+  ids.splice(ids.indexOf(target) + (after ? 1 : 0), 0, id);
+  ids.forEach((other, i) => { projectById(other).star = i; });
+}
+
 // ---- Backups
 const backupText = () => JSON.stringify({ format: data.format, version: data.version, savedAt: new Date().toISOString(),
   projects: data.projects, entries: data.entries, autos: data.autos }, null, 1);

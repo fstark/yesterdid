@@ -37,6 +37,7 @@ There is nothing to build: open `index.html`, or run `python3 -m http.server` an
 |---|---|
 | `js/store.js` | The data, saving and undo |
 | `js/app.js`, `js/drag.js`, `js/motion.js` | The screen, dragging, animations |
+| `js/panel.js` | The projects panel |
 | `js/files.js`, `js/xlsx.js` | Excel export, backup and restore |
 | `lang/` | The texts, one file per language |
 | `sw.js` | Offline use and new versions |
