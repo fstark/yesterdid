@@ -2,15 +2,15 @@
 // Keeps a copy of the app so that it starts offline, and picks up new versions (js/update.js switches to them).
 // release.py fills in VERSION and FILES: when they change, browsers fetch the new version in the background.
 // The user's data is not here and is never touched.
-const VERSION = '0.1.0-b3b6ee78';
+const VERSION = '0.1.1-b3b6ee78';
 const FILES = {
-  "./": "2dd95c04ee1dae1cfcc6a98b8374f4a923f77ce5d3499a2986ffd510fcfb8a45",
-  "index.html": "2dd95c04ee1dae1cfcc6a98b8374f4a923f77ce5d3499a2986ffd510fcfb8a45",
-  "style.css": "bdad150a717ec38e13ea1900fbc10e896cdbb32f5f788cb9a3d11e1e2519a00e",
+  "./": "a133e527eed32f83d35f14f6e66d384dd12e3ce0dcbcdb6d48b17f13956636ca",
+  "index.html": "a133e527eed32f83d35f14f6e66d384dd12e3ce0dcbcdb6d48b17f13956636ca",
+  "style.css": "e42a8112922c2c64a60ddbf3fe203b3127f31b7901e2c4477c47c613e8d5d071",
   "manifest.webmanifest": "d3b171d9de028f987ec1d5ae6c9c8ccc0e853c5838da91a3229cf916b97ae22c",
   "lang/en.js": "e9acff4d153438b5a1e4b710cd7b000eb75a03e025bf6c3da69c00579bb0d877",
   "lang/fr.js": "d26161d04ded9d4323c4ac47ee699fc01298c7e9f0454cc25d6a767235481159",
-  "js/app.js": "d1326fe06fad654c02fb11d9f36659b961b86eff750c042bfab2ad65110ab0a1",
+  "js/app.js": "822e1473541c14e983bb8a6b06910f245c3e3fd1c8f935e3646dae39a62d55bc",
   "js/drag.js": "5bc70c93d3f448a0e7f982a8dbc5163edad0a1a03f59bdf37c71cf07ffccf415",
   "js/files.js": "ebe2c2d61f97ed88fcb8598751f052d1c93fc3ff6d158ab4df6705c3d02ec2a3",
   "js/motion.js": "1929a1b8cb4d04f0c53019fff6b773b6030359f753b7b0bf831a33ac024af9ac",
@@ -18,7 +18,7 @@ const FILES = {
   "js/store.js": "842f0cfa36327f630292f03ec06fbb9d085f6dcc7dd4c1a81e80884562dd8100",
   "js/text.js": "e8ec12a90397522413321ec6615e36476e9266facc8702bea9ba0633bd3361c4",
   "js/update.js": "05a843aa7720b3b762d47c267402468aeaac2ec47725eb7acf3fe51aa11d0010",
-  "js/version.js": "38d8152591b3ef904d18c913cc635cd62dec69f41bf9c6452bdfa9de17aafc94",
+  "js/version.js": "1859f2073aa0a8e114e4f496321c7796d14895d82bad750c82306ce59aa03bca",
   "js/xlsx.js": "2b2ce4bf8b33c4f771fce3f7a703fc372138283be939a65c47ccdd2bf4889527",
   "icons/icon-180.png": "561232d524e61e554e37374a96bbb2b98b0802e63c04c49e9ce7e90f891009bd",
   "icons/icon-192.png": "32a05a9795b6a145e11ad63d7b79b21b287850938f147d05f8a1f3c6cef571c1",

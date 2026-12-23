@@ -266,15 +266,41 @@ def test_a_favourite_with_a_colour_already_in_the_list(start):
 # ---- Dates
 
 def test_moving_through_the_dates(start):
-    app = start(data=sample([("Acme", "2026-12-15", 3)]))
+    app = start(data=sample([("Acme", "2026-12-16", 3)]))
     assert app.page.locator("#week .day").count() == 7
     app.page.click("#prev")
-    assert app.page.locator(".big h2").inner_text() == "Tue 15"
+    assert app.page.locator(".big h2").inner_text() == "Wed 16"
     app.tile("Acme").locator(".name").click()
-    assert app.day("2026-12-15") == [("Acme", 3), ("Acme", 2)]
+    assert app.day("2026-12-16") == [("Acme", 3), ("Acme", 2)]
     app.page.click("#back")
     assert app.page.locator(".big h2").inner_text() == "Yesterday"
     assert app.page.locator("#next").is_disabled()
+
+
+def test_today_follows_yesterday_and_counts(start):
+    app = start(data=sample([("Acme", YESTERDAY, 2)]))
+    shown = "[...document.querySelectorAll('#week .day')].map(d => d.dataset.day)"
+    assert app.page.evaluate(shown)[-2:] == [YESTERDAY, TODAY]
+    assert "big" in app.column(YESTERDAY).get_attribute("class")
+    app.drag(app.tile("Acme"), app.column(TODAY), 0.3)
+    assert app.tile("Acme").locator("small").inner_text() == "4h"
+    assert app.page.locator("#total").inner_text() == "4h"
+    app.page.click("#prev")
+    assert TODAY not in app.page.evaluate(shown)
+
+
+def test_no_day_is_skipped_on_the_way_back(app):
+    skipped = app.page.evaluate("""() => {
+        const shown = () => [...document.querySelectorAll('#week .day')].map(d => d.dataset.day), skipped = [];
+        for (let start = '2026-12-01'; start < yesterday(); start = addDays(start, 1)) {
+            goTo(start);
+            const seen = new Set(shown());
+            while (!$('next').disabled) { goLater(); shown().forEach(day => seen.add(day)); }
+            for (let day = start; day <= today(); day = addDays(day, 1)) if (!seen.has(day)) skipped.push([start, day]);
+        }
+        return skipped;
+    }""")
+    assert skipped == []
 
 
 def test_the_date_changes_while_the_app_is_open(app):
@@ -288,7 +314,7 @@ def test_the_date_changes_while_the_app_is_open(app):
 def test_days_survive_clock_changes(start):
     app = start(now=datetime(2026, 3, 31, 0, 30))  # summer time began on Sunday 29 March
     days = app.page.evaluate("[...document.querySelectorAll('#week .day')].map(d => d.dataset.day)")
-    assert days == [f"2026-03-{d}" for d in range(24, 31)]
+    assert days == [f"2026-03-{d}" for d in range(25, 32)]
 
 
 @pytest.mark.parametrize("width, days", [(1180, 7), (820, 4), (744, 3), (390, 3)])

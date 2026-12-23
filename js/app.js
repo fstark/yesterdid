@@ -1,7 +1,7 @@
 'use strict';
 // The screen: what it shows, and what taps and keys do.
 const HOUR = matchMedia('(any-pointer: coarse)').matches ? 48 : 40; // height of an hour
-let end = yesterday(); // the big column, always the last of the days shown
+let end = yesterday(); // the big column: the last of the days shown, except that today follows yesterday
 let count = 7, query = '';
 
 // As many days as fit, from 3 to 7. The big column takes 1.8 times the width of the others.
@@ -10,8 +10,9 @@ function fit() {
   for (let n = 7; n > 3; n--) if ((width - (n - 1) * 10) / (n + 0.8) >= 94) return n;
   return 3;
 }
-const firstShown = () => addDays(end, 1 - count);
-const isShown = day => day >= firstShown() && day <= end;
+const lastShown = () => end === yesterday() ? today() : end;
+const firstShown = () => addDays(lastShown(), 1 - count);
+const isShown = day => day >= firstShown() && day <= lastShown();
 
 function matches() {
   const q = plain(query), rank = ranking();
@@ -54,7 +55,7 @@ function render() {
   if ($('find').value.trim() !== query) $('find').value = query;
   const atYesterday = end === yesterday();
   $('total').textContent = showHours(sumHours(liveEntries().filter(e => isShown(e.day))));
-  $('range').textContent = showRange(firstShown(), end);
+  $('range').textContent = showRange(firstShown(), lastShown());
   $('goto').max = yesterday();
   $('goto').value = end;
   $('next').disabled = $('back').hidden = atYesterday;
@@ -63,9 +64,9 @@ function render() {
   $('projects').className = query ? 'search' : '';
   $('projects').innerHTML = list.length ? list.join('') : `<p class="empty">${t('empty')}</p>`;
   $('hint').textContent = query ? t('hintFind') : !list.length ? '' : atYesterday ? t('hintYesterday') : t('hintDay', { day: shortDay(end) });
-  $('week').style.gridTemplateColumns = `repeat(${count - 1},minmax(0,1fr)) minmax(0,1.8fr)`;
-  $('week').innerHTML = Array.from({ length: count }, (_, i) => column(addDays(firstShown(), i))).join('');
-  $('today').innerHTML = column(today());
+  const days = Array.from({ length: count }, (_, i) => addDays(firstShown(), i));
+  $('week').style.gridTemplateColumns = days.map(day => `minmax(0,${day === end ? 1.8 : 1}fr)`).join(' ');
+  $('week').innerHTML = days.map(column).join('');
 }
 
 let messageTimer;
@@ -107,6 +108,12 @@ function goTo(day) {
   end = day;
   draw({ slide });
 }
+// By as many days as are shown, without ever skipping one
+const goEarlier = () => goTo(addDays(firstShown(), -1));
+function goLater() {
+  const day = addDays(end, count);
+  goTo(day === yesterday() ? addDays(day, -1) : day); // yesterday comes with today, which takes the place of a day
+}
 // what: { project } for new time ('new' creates the project being typed), or { entry } to move a block
 function dropTime({ project, entry }, day, spot, from, duration = 240) {
   let id = null;
@@ -129,8 +136,7 @@ function undoLast() {
   const days = undo();
   if (!days) return;
   // Show what was undone if it is out of sight
-  const hidden = days.filter(day => day !== today());
-  if (hidden.length && !hidden.some(isShown)) goTo(hidden.sort().at(-1));
+  if (days.length && !days.some(isShown)) goTo(days.sort().at(-1));
   else draw();
 }
 // A new favourite may have the colour of another tile: offer to change it
@@ -171,8 +177,8 @@ document.addEventListener('click', ev => {
   } else if (el.hasAttribute('data-close')) el.closest('dialog').close();
   else dropTime({ project: el.dataset.project }, end, {}, el.getBoundingClientRect(), 420);
 });
-$('prev').addEventListener('click', () => goTo(addDays(end, -count)));
-$('next').addEventListener('click', () => goTo(addDays(end, count)));
+$('prev').addEventListener('click', goEarlier);
+$('next').addEventListener('click', goLater);
 $('back').addEventListener('click', () => goTo(yesterday()));
 $('undo').addEventListener('click', undoLast);
 // A transparent date field covers the dates; tapping it opens the calendar, but a mouse needs this nudge
@@ -200,8 +206,8 @@ document.addEventListener('keydown', ev => {
   const command = ev.metaKey || ev.ctrlKey, typing = ev.target.matches('input') && ev.target.value;
   if (command && !ev.shiftKey && ev.key.toLowerCase() === 'z' && !typing) { ev.preventDefault(); return undoLast(); }
   if (!ev.target.matches('input') && !command && !ev.altKey) {
-    if (ev.key === 'ArrowLeft') return goTo(addDays(end, -count));
-    if (ev.key === 'ArrowRight') return goTo(addDays(end, count));
+    if (ev.key === 'ArrowLeft') return goEarlier();
+    if (ev.key === 'ArrowRight') return goLater();
   }
   if (ev.key === 'Escape') { query = ''; draw(); }
   else if (ev.key === 'Enter' && ev.target.id === 'find' && query) document.querySelector('.best .name').click();
