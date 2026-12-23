@@ -4,7 +4,8 @@
 
 - [x] Compare three mockups of the main screen
 - [x] Pick one: A, the week view
-- [ ] Choose the look
+- [x] Choose the look: A2b, stacked days with the project list on the right
+- [ ] Decide how projects are managed
 
 ## 2. Static page
 

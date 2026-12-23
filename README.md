@@ -23,4 +23,4 @@ A few choices keep the second step easy:
 
 ## Status
 
-At the mockup stage. Open [mockups/a-week.html](mockups/a-week.html) in a browser; links at the top lead to the other mockups. See the [roadmap](ROADMAP.md) for what comes next.
+At the mockup stage. The chosen design is [mockups/a2-right.html](mockups/a2-right.html); open it in a browser. See the [roadmap](ROADMAP.md) for what comes next.

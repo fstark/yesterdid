@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>yesterdid look A2b</title>
+<link rel="stylesheet" href="mock.css">
+<style>
+.block span{white-space:normal}
+body{--bg:light-dark(#d6eaff,#16263a);--soft:light-dark(#3f5a78,#a9c0d9);--card:light-dark(#ffffff80,#ffffff0d);--full:light-dark(#fff,#2a4059);font-family:ui-rounded,"SF Pro Rounded","Avenir Next",Avenir,sans-serif}
+h1{font-size:40px}
+.project{border-radius:14px;min-height:56px}
+.week{display:grid;grid-template-columns:repeat(5,minmax(96px,1fr)) minmax(170px,1.8fr);gap:10px}
+.day{display:flex;flex-direction:column;min-height:560px;border-radius:20px;background:var(--card);padding:14px 8px 8px}
+.yesterday{background:var(--full)}
+.day h2{font-size:15px;padding:0 6px}
+.hours{padding:0 6px;font-size:26px;font-weight:700;line-height:1.2}
+.yesterday h2{font-size:20px}.yesterday .hours{font-size:44px}
+.pile{margin-top:auto;padding-top:16px;display:flex;flex-direction:column-reverse}
+.block{flex:none;border:0;border-radius:12px;box-shadow:inset 0 0 0 1px var(--full);padding:3px 18px 0 9px;font-size:13px}
+.block[style*="height:20px"]{padding-top:1px}
+.del{top:3px;right:0;width:20px}
+.grip{inset:0 0 auto}
+.app{grid-template-columns:minmax(0,1fr) 220px;gap:10px}
+.side{display:flex;flex-direction:column;gap:10px}
+.side .hint{margin:0}
+#today{flex:1;display:grid}
+#today .day{min-height:190px}
+@media(max-width:760px){.app{grid-template-columns:minmax(0,1fr)}.side{order:-1}}
+</style>
+</head>
+<body>
+<nav class="mockbar"><span>Mockups, sample data, nothing is saved</span><a href="a-week.html">A: Original</a><a href="a1-air.html">A1: Air</a><a href="a2-stack.html">A2: Stack</a><a href="a2-right.html" aria-current=page>A2b: List on right</a><a href="a3-planner.html">A3: Planner</a></nav>
+<header><h1>yesterdid</h1><span class="soft">Last 7 days, <span id="total"></span></span></header>
+<main class="app">
+<div class="wide" id="scroller"><div class="week" id="week"></div></div>
+<section class="side"><div class="projects" id="projects"></div><p class="soft hint">Drag onto a day to add 2h, or click to add 2h to yesterday.</p><div id="today"></div></section>
+</main>
+<script src="mock.js"></script>
+<script>
+'#ffb8a3 #ffe07a #9fd0ff #cdb8ff #9fe3c0'.split(' ').forEach((color, i) => { PROJECTS[i].color = color; });
+const defaultDay = () => YESTERDAY;
+const column = d =>
+  `<section class="day ${d === YESTERDAY ? 'yesterday' : ''}" data-day="${d}"><h2>${dayLabel(d)}</h2><div class="hours">${dayTotal(d)}h</div><div class="pile">${blocks(d, -40)}</div></section>`;
+function draw() {
+  $('total').textContent = sum(() => true) + 'h';
+  $('projects').innerHTML = projectList();
+  $('week').innerHTML = DAYS.slice(0, TODAY).map((_, d) => column(d)).join('');
+  $('today').innerHTML = column(TODAY);
+}
+draw();
+$('scroller').scrollLeft = $('scroller').scrollWidth; // narrow screens start at yesterday
+</script>
+</body>
+</html>

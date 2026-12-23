@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>yesterdid look A1</title>
+<link rel="stylesheet" href="mock.css">
+<style>
+.block span{white-space:normal}
+body{font-family:"Helvetica Neue",Helvetica,Arial,sans-serif}
+h1{font-weight:500}
+.app{grid-template-columns:200px minmax(0,1fr);gap:48px}
+.project,.block{color:color-mix(in oklab,var(--c) 38%,#10101c)}
+.project{border-radius:24px;padding:8px 18px;font-weight:500}
+.week{display:grid;grid-template-columns:repeat(7,minmax(104px,1fr));gap:12px}
+.day{min-height:540px;border-radius:20px}
+.day header{display:block;padding:0 0 16px;text-align:center}
+.day h2{font-size:14px;font-weight:400;color:var(--soft)}
+.num{display:grid;place-items:center;width:52px;height:52px;margin:4px auto;border-radius:50%;font-size:28px;font-weight:300}
+.yesterday .num{background:var(--ink);color:var(--bg);font-weight:500}
+.block{border-radius:18px;border-bottom-width:4px;padding:9px 26px 0 14px;font-weight:500}
+.block[style*="height:20px"]{padding-top:0}
+.del{top:8px;right:4px}
+</style>
+</head>
+<body>
+<nav class="mockbar"><span>Mockups, sample data, nothing is saved</span><a href="a-week.html">A: Original</a><a href="a1-air.html" aria-current=page>A1: Air</a><a href="a2-stack.html">A2: Stack</a><a href="a2-right.html">A2b: List on right</a><a href="a3-planner.html">A3: Planner</a></nav>
+<header><h1>yesterdid</h1><span class="soft">Last 7 days, <span id="total"></span></span></header>
+<main class="app">
+<section><div class="projects" id="projects"></div><p class="soft hint">Drag onto a day to add 2h, or click to add 2h to yesterday.</p></section>
+<div class="wide"><div class="week" id="week"></div></div>
+</main>
+<script src="mock.js"></script>
+<script>
+'#ffdccf #fff0b3 #d3ebff #e6dcff #d2f3e1'.split(' ').forEach((color, i) => { PROJECTS[i].color = color; });
+const defaultDay = () => YESTERDAY;
+function draw() {
+  $('total').textContent = sum(() => true) + 'h';
+  $('projects').innerHTML = projectList();
+  $('week').innerHTML = DAYS.map((name, d) => {
+    const [weekday, number] = name.split(' ');
+    return `<section class="day ${d === YESTERDAY ? 'yesterday' : ''}" data-day="${d}"><header><h2>${d < YESTERDAY ? weekday : dayLabel(d)}</h2><div class="num">${number}</div><span class="soft">${dayTotal(d) ? dayTotal(d) + 'h' : '&nbsp;'}</span></header>${blocks(d, 40)}</section>`;
+  }).join('');
+}
+draw();
+</script>
+</body>
+</html>

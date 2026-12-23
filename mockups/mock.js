@@ -23,11 +23,12 @@ const add = (project, day) => {
   if (hours > 0) entries.push({ id: nextId++, project, day, hours });
 };
 
+// A negative px means blocks grow upwards, so dragging the edge up adds time.
 // Clicking a project adds it to defaultDay(), so dragging is never the only way.
 const projectList = () => PROJECTS.map((p, i) =>
-  `<button class="project" draggable="true" data-project="${i}" style="--c:${p.color}">${p.name}<small>${sum(e => e.project === i)}h</small></button>`).join('');
+  `<button class="project p${i}" draggable="true" data-project="${i}" style="--c:${p.color}">${p.name}<small>${sum(e => e.project === i)}h</small></button>`).join('');
 const blocks = (day, px) => entries.filter(e => e.day === day).map(e =>
-  `<div class="block" draggable="true" data-entry="${e.id}" data-px="${px}" style="--c:${PROJECTS[e.project].color};height:${e.hours * px}px">
+  `<div class="block p${e.project}" draggable="true" data-entry="${e.id}" data-px="${px}" style="--c:${PROJECTS[e.project].color};height:${e.hours * Math.abs(px)}px">
     <span>${PROJECTS[e.project].name}</span><b>${e.hours}h</b>
     <button class="del" data-del="${e.id}" aria-label="Delete ${PROJECTS[e.project].name}, ${e.hours}h">×</button><div class="grip"></div></div>`).join('');
 
