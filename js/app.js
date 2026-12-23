@@ -1,7 +1,7 @@
 'use strict';
 // The screen: what it shows, and what taps and keys do.
 const HOUR = matchMedia('(any-pointer: coarse)').matches ? 48 : 40; // height of an hour
-let active = yesterday(); // the big column, where a tapped project goes
+let active = today(); // the big column, where a tapped project goes
 let last = today(); // the last of the days shown
 let count = 7, query = '';
 
@@ -59,7 +59,7 @@ function render() {
   $('goto').max = today();
   $('goto').value = active;
   $('next').disabled = last === today();
-  $('back').hidden = last === today() && active === yesterday();
+  $('back').hidden = active === today();
   $('undo').disabled = !undoable.length;
   $('redo').disabled = !redoable.length;
   const list = tiles();
@@ -117,11 +117,10 @@ function goTo(day) {
   last = day === yesterday() ? today() : day; // yesterday always comes with today
   draw({ slide });
 }
-// By as many days as are shown. Among the latest days, yesterday is the big one; elsewhere, the last one.
+// By as many days as are shown. The last one is the big one.
 function showUpTo(day) {
   const slide = Math.sign(daysBetween(last, day));
-  last = day < today() ? day : today();
-  active = last === today() ? yesterday() : last;
+  active = last = day < today() ? day : today();
   draw(slide ? { slide } : { widen: true });
 }
 const goEarlier = () => showUpTo(addDays(last, -count));
@@ -234,10 +233,10 @@ document.addEventListener('keydown', ev => {
 
 // ---- Start
 let lastToday = today();
-// The app may stay open for days: when the date changes, start again from yesterday, unless looking at the past
+// The app may stay open for days: when the date changes, start again from today, unless looking at the past
 function checkDate() {
   if (today() === lastToday || busy()) return;
-  if (last === lastToday || last > today()) { last = today(); active = yesterday(); }
+  if (last === lastToday || last > today()) active = last = today();
   lastToday = today();
   refreshTiles();
   render();
@@ -269,7 +268,7 @@ window.addEventListener('storage', ev => {
   render();
 });
 // Turning the tablet or resizing the window changes how many days fit; the big day stays the same
-new ResizeObserver(() => { if (fit() !== count) render(); }).observe($('week'));
+new ResizeObserver(() => requestAnimationFrame(() => { if (fit() !== count) render(); })).observe($('week'));
 navigator.storage?.persist?.(); // asks the browser not to clear the data when space runs low
 
 watchForUpdates();

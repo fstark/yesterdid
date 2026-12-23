@@ -1,7 +1,7 @@
 // Tous les textes de l’application en français. Les {noms} sont remplis par l’application.
 const LANG_FR = {
   yesterday: 'Hier', today: 'Aujourd’hui', hours: '{n} h',
-  earlier: 'Jours précédents', later: 'Jours suivants', goTo: 'Aller à une date', back: 'Hier',
+  earlier: 'Jours précédents', later: 'Jours suivants', goTo: 'Aller à une date', back: 'Aujourd’hui',
   undo: 'Annuler', redo: 'Rétablir', menu: 'Menu', close: 'Fermer', cancel: 'Annuler',
   find: 'Chercher ou créer…', create: 'Créer « {name} »', favourite: 'Favori : {name}',
   empty: 'Aucun projet pour l’instant. Saisir un nom ci-dessous pour créer le premier.',
