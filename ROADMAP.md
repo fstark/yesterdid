@@ -11,28 +11,11 @@
 
 The reference is [mockups/projects.html](mockups/projects.html).
 
-## 2. First version: the static page (next)
+## 2. First version: the static app (now)
 
-### 2a. Usable every day
+An app for the iPad's home screen, in English and French, with the data saved on the device. The work is tracked in the [First version](https://github.com/fstark/yesterdid/milestone/1) issues.
 
-- [ ] The mockup's screen, with real dates and starting empty
-- [ ] Save in the browser
-- [ ] Undo
-- [ ] Back up to a JSON file, and restore from it
-- [ ] Automatic tests for the main actions
-
-### 2b. Projects panel
-
-- [ ] Rename, change colour, close and reopen projects
-- [ ] Reorder favourites
-- [ ] Deal with colour clashes
-
-### 2c. Use it for real
-
-- [ ] Two weeks of daily use, then fix what annoys us
-- [ ] Decide what the big column shows on a Monday: Sunday, or the last working day
-
-**Done when** we use it daily without wanting to go back to the old way.
+**Done when** it has been used daily for two weeks without wanting to go back to the old way.
 
 ## 3. Python server
 
