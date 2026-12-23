@@ -1,0 +1,25 @@
+:root{color-scheme:light dark;--bg:light-dark(#fff,#17161c);--ink:light-dark(#1b1a22,#f3f1f7);--soft:light-dark(#66636f,#aaa6b5);--line:light-dark(#dddbe3,#393642);--lane:light-dark(#f4f3f6,#211f28);--hot:light-dark(#fff0b8,#463b17)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 "Avenir Next",Avenir,"Segoe UI",system-ui,sans-serif}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+:focus-visible{outline:3px solid #3f7cff;outline-offset:2px}
+.mockbar{display:flex;flex-wrap:wrap;gap:4px 20px;padding:10px 24px;background:#1b1a22;color:#c9c6d2;font-size:14px}
+.mockbar a{color:inherit}.mockbar a[aria-current]{color:#fff;font-weight:600;text-decoration:none}
+header{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 20px;padding:24px 24px 16px}
+h1{margin:0;font-size:32px;line-height:1.1;letter-spacing:-.02em}
+h2{margin:0;font-size:20px}
+.soft{color:var(--soft);font-size:14px}
+.app{display:grid;grid-template-columns:220px minmax(0,1fr);gap:24px;padding:0 24px 32px}
+.projects{display:grid;gap:8px;align-content:start}
+.project{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;min-height:48px;padding:8px 14px;border-radius:10px;background:var(--c);color:#1b1a22;font-weight:600;text-align:left;cursor:grab}
+.project small{font-weight:500}
+.hint{margin:8px 0 0}
+.block{position:relative;background:var(--c);color:#1b1a22;border-radius:8px;border-bottom:2px solid var(--bg);padding:0 26px 0 10px;overflow:hidden;cursor:grab;font-size:14px;font-weight:600;line-height:18px;display:flex;flex-wrap:wrap;align-content:flex-start;gap:0 8px}
+.block span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.block b{font-weight:500}
+.del{position:absolute;right:0;top:0;width:24px;height:18px;opacity:.55}
+.del:hover,.del:focus-visible{opacity:1}
+.grip{position:absolute;inset:auto 0 0;height:8px;cursor:ns-resize;touch-action:none}
+.block:hover .grip{background:#0003}
+.over{outline:3px solid #3f7cff;outline-offset:-3px}
+@media(max-width:760px){.app{grid-template-columns:minmax(0,1fr)}.projects{grid-template-columns:repeat(2,minmax(0,1fr))}.wide{overflow-x:auto}}

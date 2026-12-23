@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>yesterdid mockup C</title>
+<link rel="stylesheet" href="mock.css">
+<style>
+main{padding:0 24px 32px;overflow-x:auto}
+table{width:100%;min-width:820px;border-collapse:separate;border-spacing:4px;table-layout:fixed}
+th{font-size:15px;padding:8px;text-align:center}th:first-child{width:180px;text-align:left}
+tbody th{border-radius:8px;background:var(--c);color:#1b1a22}
+td{position:relative;height:60px;text-align:center;border-radius:8px;background:var(--lane)}
+td.yesterday{background:var(--hot)}td.on{background:var(--c);color:#1b1a22}
+.plus{width:100%;height:60px;font-size:18px;font-weight:600}
+td:not(.on) .plus{color:var(--soft);font-weight:400;opacity:.5}td:not(.on) .plus:hover{opacity:1}
+.minus{position:absolute;right:0;bottom:0;width:28px;height:28px}
+.sum{background:none;font-weight:600}
+</style>
+</head>
+<body>
+<nav class="mockbar"><span>Mockups, sample data, nothing is saved</span><a href="a-week.html">A: Week</a><a href="b-day.html">B: One day</a><a href="c-grid.html" aria-current=page>C: Grid</a></nav>
+<header><h1>yesterdid</h1><span class="soft">Last 7 days</span></header>
+<main><table id="grid"></table><p class="soft">Click a cell to add 2h. The small minus takes off 30 minutes. No dragging in this one.</p></main>
+<script src="mock.js"></script>
+<script>
+function draw() {
+  const hot = d => d === YESTERDAY ? 'yesterday' : '';
+  $('grid').innerHTML = `<thead><tr><th>Project</th>${DAYS.map((_, d) => `<th>${dayLabel(d)}</th>`).join('')}<th>Total</th></tr></thead><tbody>${
+    PROJECTS.map((p, i) => `<tr style="--c:${p.color}"><th>${p.name}</th>${DAYS.map((_, d) => {
+      const h = sum(e => e.project === i && e.day === d);
+      return `<td class="${h ? 'on' : hot(d)}"><button class="plus" data-add="${i},${d}" aria-label="Add 2h to ${p.name}, ${dayLabel(d)}, now ${h}h">${h ? h + 'h' : '+'}</button>${
+        h ? `<button class="minus" data-sub="${i},${d}" aria-label="Take 30 minutes off ${p.name}, ${dayLabel(d)}">−</button>` : ''}</td>`;
+    }).join('')}<td class="sum">${sum(e => e.project === i)}h</td></tr>`).join('')
+  }</tbody><tfoot><tr><th>Total</th>${DAYS.map((_, d) => `<td class="sum">${dayTotal(d)}h</td>`).join('')}<td class="sum">${sum(() => true)}h</td></tr></tfoot>`;
+}
+draw();
+</script>
+</body>
+</html>

@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>yesterdid mockup B</title>
+<link rel="stylesheet" href="mock.css">
+<style>
+.strip{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;margin-bottom:20px}
+.mini{height:92px;display:flex;flex-direction:column;justify-content:space-between;border-radius:10px;background:var(--lane);padding:8px;text-align:left;font-size:13px;overflow:hidden}
+.mini[aria-pressed=true]{background:var(--hot)}
+.bar{display:flex;height:14px;width:100%;border-radius:4px;overflow:hidden}
+.bar i{background:var(--c)}
+.head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px}
+.head h2{font-size:28px}
+.big{min-height:448px;border-radius:14px;padding:0 8px;background:repeating-linear-gradient(var(--hot) 0 55px,var(--line) 55px 56px)}
+.big .block{font-size:17px;line-height:27px}
+</style>
+</head>
+<body>
+<nav class="mockbar"><span>Mockups, sample data, nothing is saved</span><a href="a-week.html">A: Week</a><a href="b-day.html" aria-current=page>B: One day</a><a href="c-grid.html">C: Grid</a></nav>
+<header><h1>yesterdid</h1><span class="soft">What did you do?</span></header>
+<main class="app">
+<section><div class="projects" id="projects"></div><p class="soft hint">Click a project, or drag it into the day, to add 2h. You can also drop it on any day in the strip.</p></section>
+<div><div class="strip" id="strip"></div><div class="head"><h2 id="name"></h2><span id="hours"></span></div><div class="big" id="big"></div></div>
+</main>
+<script src="mock.js"></script>
+<script>
+let day = YESTERDAY;
+const defaultDay = () => day;
+const pickDay = d => { day = d; };
+function draw() {
+  $('projects').innerHTML = projectList();
+  $('strip').innerHTML = DAYS.map((_, d) =>
+    `<button class="mini" data-day="${d}" data-pick="${d}" aria-pressed="${d === day}"><span>${dayLabel(d)}<br>${dayTotal(d)}h</span><span class="bar">${
+      entries.filter(e => e.day === d).map(e => `<i style="--c:${PROJECTS[e.project].color};width:${e.hours / Math.max(8, dayTotal(d)) * 100}%"></i>`).join('')}</span></button>`).join('');
+  $('name').textContent = dayLabel(day);
+  $('hours').textContent = dayTotal(day) + 'h';
+  $('big').dataset.day = day;
+  $('big').innerHTML = blocks(day, 56);
+}
+draw();
+</script>
+</body>
+</html>

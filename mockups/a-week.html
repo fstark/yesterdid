@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>yesterdid mockup A</title>
+<link rel="stylesheet" href="mock.css">
+<style>
+.week{display:grid;grid-template-columns:repeat(7,minmax(104px,1fr));gap:8px}
+.day{min-height:520px;border-radius:12px;background:var(--lane);padding:10px 6px}
+.day.yesterday{background:var(--hot)}
+.day h2{font-size:15px;padding:0 4px}
+.day p{margin:0 0 10px;padding:0 4px}
+</style>
+</head>
+<body>
+<nav class="mockbar"><span>Mockups, sample data, nothing is saved</span><a href="a-week.html" aria-current=page>A: Week</a><a href="b-day.html">B: One day</a><a href="c-grid.html">C: Grid</a></nav>
+<header><h1>yesterdid</h1><span class="soft">Last 7 days, <span id="total"></span></span></header>
+<main class="app">
+<section><div class="projects" id="projects"></div><p class="soft hint">Drag a project onto a day to add 2h. Click it to add 2h to yesterday. Drag the bottom edge of a block to resize it.</p></section>
+<div class="wide"><div class="week" id="week"></div></div>
+</main>
+<script src="mock.js"></script>
+<script>
+const defaultDay = () => YESTERDAY;
+function draw() {
+  $('total').textContent = sum(() => true) + 'h';
+  $('projects').innerHTML = projectList();
+  $('week').innerHTML = DAYS.map((_, d) =>
+    `<section class="day ${d === YESTERDAY ? 'yesterday' : ''}" data-day="${d}"><h2>${dayLabel(d)}</h2><p class="soft">${dayTotal(d)}h</p>${blocks(d, 40)}</section>`).join('');
+}
+draw();
+</script>
+</body>
+</html>
