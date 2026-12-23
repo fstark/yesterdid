@@ -19,8 +19,8 @@ A few choices keep the second step easy:
 
 - The interface reaches its data through a small storage layer: browser storage now, the server later.
 - Every drop is its own entry. Records have random unique IDs and an "updated at" time, and are marked as deleted rather than removed.
-- Data can be exported and imported as JSON, for backups and for the later move to the server.
+- Data can be exported and imported as JSON, for backups and for the later move to the server. The Excel export is for people to read.
 
 ## Status
 
-At the mockup stage. The chosen design is [mockups/a2-right.html](mockups/a2-right.html); open it in a browser. See the [roadmap](ROADMAP.md) for what comes next.
+The mockups are done and the first version is next. The reference design is [mockups/projects.html](mockups/projects.html); open it in a browser. See the [roadmap](ROADMAP.md) for what comes next.

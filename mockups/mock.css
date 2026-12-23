@@ -23,3 +23,4 @@ h2{margin:0;font-size:20px}
 .block:hover .grip{background:#0003}
 .over{outline:3px solid #3f7cff;outline-offset:-3px}
 @media(max-width:760px){.app{grid-template-columns:minmax(0,1fr)}.projects{grid-template-columns:repeat(2,minmax(0,1fr))}.wide{overflow-x:auto}}
+.marker{display:none;position:fixed;height:4px;border-radius:2px;background:#3f7cff;pointer-events:none;z-index:9}

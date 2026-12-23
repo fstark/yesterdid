@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>yesterdid mockup projects</title>
+<link rel="stylesheet" href="mock.css">
+<style>
+.block span{white-space:normal}
+body{--bg:light-dark(#d6eaff,#16263a);--soft:light-dark(#3f5a78,#a9c0d9);--card:light-dark(#ffffff80,#ffffff0d);--full:light-dark(#fff,#2a4059);font-family:ui-rounded,"SF Pro Rounded","Avenir Next",Avenir,sans-serif}
+h1{font-size:40px}
+.project{border-radius:14px;min-height:56px}
+.week{display:grid;grid-template-columns:repeat(6,minmax(96px,1fr)) minmax(170px,1.8fr);gap:10px}
+.day{display:flex;flex-direction:column;min-height:560px;border-radius:20px;background:var(--card);padding:14px 8px 8px}
+.yesterday{background:var(--full)}
+.day h2{font-size:15px;padding:0 6px}
+.hours{padding:0 6px;font-size:26px;font-weight:700;line-height:1.2}
+.yesterday h2{font-size:20px}.yesterday .hours{font-size:44px}
+.pile{margin-top:auto;padding-top:16px;display:flex;flex-direction:column-reverse}
+.block{flex:none;border:0;border-radius:12px;box-shadow:inset 0 0 0 1px var(--full);padding:3px 18px 0 9px;font-size:13px}
+.block[style*="height:20px"]{padding-top:1px}
+.del{top:3px;right:0;width:20px}
+.grip{inset:0 0 auto}
+.app{grid-template-columns:minmax(0,1fr) 220px;gap:10px}
+.side{display:flex;flex-direction:column;gap:10px}
+.side .hint{margin:0}
+#today{flex:1;display:grid}
+#today .day{min-height:190px}
+@media(max-width:760px){.app{grid-template-columns:minmax(0,1fr)}.side{order:-1}}
+.day{min-height:620px}
+#today .day{min-height:170px}
+.projects{display:flex;flex-direction:column;gap:6px;height:316px}
+.projects.search{justify-content:flex-end}
+.project{min-height:40px;height:40px;padding:0 0 0 14px;border-radius:12px;gap:0}
+.name{flex:1;line-height:40px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:inherit}
+.project small{padding-left:6px}
+.star{flex:none;width:38px;height:40px;font-size:18px;opacity:.45}
+.star:hover,.star[aria-pressed=true]{opacity:1}
+.best{box-shadow:0 0 0 3px var(--ink)}
+.new{background:var(--full);color:var(--ink);border:2px dashed var(--soft)}
+dialog{width:min(420px,calc(100vw - 32px));padding:24px;border:0;border-radius:20px;background:var(--full);color:var(--ink)}
+dialog::backdrop{background:#0b1a2ab0}
+dialog h2{font-size:24px;line-height:1.2}
+dialog p{margin:8px 0 16px}
+#choices{display:grid;gap:6px}
+.swap{padding-right:14px;cursor:pointer}
+.swap:hover,.swap:focus-visible{outline:3px solid var(--ink);outline-offset:0}
+#cancel,#download,#export-cancel{width:100%;height:44px;margin-top:12px;border-radius:12px;font-weight:600;background:var(--bg)}
+#find{width:100%;height:44px;padding:0 14px;border:0;border-radius:12px;background:var(--full);color:var(--ink);font:inherit}
+#find::placeholder{color:var(--soft);opacity:1}
+.side .hint{min-height:40px}
+header{align-items:center}
+.dates{position:relative;display:flex;gap:4px;margin-left:12px}
+.dates button{height:44px;border-radius:12px;background:var(--card);font-weight:600}
+.dates button:hover:enabled{background:var(--full)}
+.dates button:disabled{opacity:.35;cursor:default}
+#prev,#next{width:44px;font-size:24px;line-height:1}
+#range{min-width:210px;padding:0 14px}
+#goto{position:absolute;left:50%;bottom:0;width:1px;height:1px;padding:0;border:0;opacity:0;pointer-events:none}
+#back{height:44px;padding:0 16px;border-radius:12px;background:var(--ink);color:var(--bg);font-weight:600}
+#back[hidden]{display:none}
+@media(max-width:760px){.dates{margin-left:0}#range{min-width:190px}}
+#download{background:var(--ink);color:var(--full)}
+#download:disabled{opacity:.35;cursor:default}
+#export{height:44px;margin-left:auto;padding:0 18px;border-radius:12px;background:var(--card);font-weight:600}
+#export:hover{background:var(--full)}
+.presets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.presets button{height:44px;border-radius:12px;background:var(--bg);font-weight:600}
+.presets button[aria-pressed=true]{background:var(--ink);color:var(--full)}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:16px}
+.fields label{font-size:14px;color:var(--soft)}
+.fields input{display:block;width:100%;height:44px;margin-top:4px;padding:0 10px;border:1px solid var(--soft);border-radius:12px;background:none;color:var(--ink);font:inherit;font-size:16px}
+#summary{margin:16px 0 4px;font-weight:600}
+.lifted{opacity:.35}
+@media(prefers-reduced-motion:no-preference){
+.project,.day,.dates button,#export,.presets button{transition:background-color .15s,box-shadow .15s}
+.project:hover .name{transform:translateX(3px)}.name{transition:transform .15s}
+.star{transition:transform .2s cubic-bezier(.3,1.8,.5,1)}.star:hover{transform:scale(1.25)}
+dialog[open]{animation:rise .28s cubic-bezier(.3,1.3,.5,1)}
+dialog[open]::backdrop{animation:fade .2s}
+.marker{transition:top .1s,left .1s}
+}
+@keyframes rise{from{opacity:0;transform:translateY(24px) scale(.96)}}
+@keyframes fade{from{opacity:0}}
+</style>
+</head>
+<body>
+<nav class="mockbar"><span>Mockups, sample data, nothing is saved</span><a href="a2-right.html">A2b: Before</a><a href="projects.html" aria-current=page>Projects: search and stars</a></nav>
+<header><h1>yesterdid</h1><div class="dates"><button id="prev" aria-label="Previous 7 days">‹</button><button id="range" title="Go to a date"></button><input type="date" id="goto" aria-label="Go to a date" tabindex="-1"><button id="next" aria-label="Next 7 days">›</button></div><b id="total"></b><button id="back">Back to yesterday</button><button id="export">Export</button></header>
+<main class="app">
+<div class="wide" id="scroller"><div class="week" id="week"></div></div>
+<section class="side"><div class="projects" id="projects"></div><input id="find" type="search" placeholder="Find or create a project" aria-label="Find or create a project" autocomplete="off"><p class="soft hint" id="hint" aria-live="polite"></p><div id="today"></div></section>
+</main>
+<dialog id="full" aria-labelledby="full-title">
+<h2 id="full-title"></h2>
+<p>You already have 7 favourites. Pick the one to take off the list. You keep the project and all its time.</p>
+<div id="choices"></div>
+<button id="cancel">Cancel, keep my 7</button>
+</dialog>
+<dialog id="export-box" aria-labelledby="export-title">
+<h2 id="export-title">Export to Excel</h2>
+<p>One row per project per day, plus a sheet of totals.</p>
+<div class="presets" id="presets"></div>
+<div class="fields"><label>From<input type="date" id="from"></label><label>To<input type="date" id="to"></label></div>
+<p id="summary" aria-live="polite"></p>
+<button id="download">Download</button>
+<button id="export-cancel">Cancel</button>
+</dialog>
+<script src="mock.js"></script>
+<script src="xlsx.js"></script>
+<script>
+const SLOTS = 7;
+const PALETTE = '#ffb8a3 #ffe07a #9fd0ff #cdb8ff #9fe3c0 #ffbfe0 #c9dd8a #e3cbb0 #9fe0e6'.split(' ');
+// name, colour, number of different days used in the last 30
+PROJECTS.splice(0, PROJECTS.length, ...[
+  ['Acme website', 0, 14], ['Yesterdid', 1, 6], ['Conference talk', 2, 5], ['Admin', 3, 9], ['Learning', 4, 7],
+  ['Acme mobile app', 5, 6], ['Garden shed', 6, 4], ['Acme support', 7, 2], ['Tax return', 8, 1], ['Photo archive', 0, 1],
+  ['Family tree', 1, 0], ['Blog', 2, 2], ['Book club', 3, 1], ['Home network', 4, 0], ['Kitchen', 5, 0],
+  ['Recipe site', 6, 1], ['Open source', 7, 3], ['Garden plan', 8, 0], ['Piano', 0, 2], ['Translation', 1, 0],
+].map(([name, color, days]) => ({ name, color: PALETTE[color], days })));
+
+let stars = [0, 1, 3];
+// The app would refresh the automatic tiles once a day at most; here, only when the page loads.
+let autos = PROJECTS.map((_, i) => i).filter(i => !stars.includes(i))
+  .sort((a, b) => PROJECTS[b].days - PROJECTS[a].days).slice(0, SLOTS - stars.length);
+// Days are counted from Thu 17 Dec 2026, so earlier days are negative.
+const dateOf = d => new Date(2026, 11, 17 + d);
+// Made-up history for the weeks before the shared sample data
+const PAST = [[[0, 4], [3, 1]], [[0, 6]], [[5, 3], [4, 2]], [[1, 2], [0, 4]], [[0, 5], [8, 2]], [[2, 2], [3, 1.5], [6, 2]], [[5, 4]]];
+for (let d = -1; d > -120; d--) {
+  if (dateOf(d).getDay() % 6 === 0) continue; // weekends off
+  for (const [project, hours] of PAST[-d % PAST.length]) entries.push({ id: nextId++, project, day: d, hours });
+}
+let end = YESTERDAY; // the big column, always the last of the 7 days shown
+const shown = e => e.day > end - 7 && e.day <= end;
+const label = d => {
+  if (d === TODAY || d === YESTERDAY) return dayLabel(d);
+  const date = dateOf(d), weekday = date.toLocaleDateString('en-GB', { weekday: 'short' });
+  return `${weekday} ${date.getDate()}${date.getDate() === 1 ? ' ' + date.toLocaleDateString('en-GB', { month: 'short' }) : ''}`;
+};
+const RANGE = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+const dayNumber = (y, month, day) => Math.round((Date.UTC(y, month, day) - Date.UTC(2026, 11, 17)) / 864e5);
+const toIso = d => { const t = dateOf(d); return [t.getFullYear(), t.getMonth() + 1, t.getDate()].map(n => String(n).padStart(2, '0')).join('-'); };
+const fromIso = text => { const [y, m, d] = text.split('-').map(Number); return dayNumber(y, m - 1, d); };
+let slide = 0; // set while changing dates: 1 towards yesterday, -1 towards the past
+function goTo(d) {
+  d = Math.min(d, YESTERDAY);
+  slide = Math.sign(d - end);
+  end = d;
+  draw();
+  slide = 0;
+  $('scroller').scrollLeft = $('scroller').scrollWidth;
+}
+
+let query = '', replacing, seen = entries.length;
+
+const defaultDay = () => end;
+const plain = text => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const matches = () => {
+  const q = plain(query);
+  const score = i => {
+    const name = plain(PROJECTS[i].name);
+    return name.startsWith(q) ? 3 : name.includes(' ' + q) ? 2 : name.includes(q) ? 1 : 0;
+  };
+  return PROJECTS.map((_, i) => i).filter(score).sort((a, b) => score(b) - score(a) || PROJECTS[b].days - PROJECTS[a].days);
+};
+const tile = (i, best) => {
+  const { color } = PROJECTS[i], name = esc(PROJECTS[i].name), starred = stars.includes(i), hours = sum(e => e.project === i && shown(e));
+  return `<div class="project ${best ? 'best' : ''}" draggable="true" data-project="${i}" style="--c:${color}"><span class="name" role="button" tabindex="0" title="${name}">${name}</span>${
+    hours ? `<small>${hours}h</small>` : ''}<button class="star" data-star="${i}" aria-pressed="${starred}" aria-label="Favourite ${name}">${starred ? '★' : '☆'}</button></div>`;
+};
+// Dropping this tile makes an entry for a project that doesn't exist yet; draw() then creates it.
+const newTile = best => `<div class="project new ${best ? 'best' : ''}" draggable="true" data-project="${PROJECTS.length}"><span class="name" role="button" tabindex="0">Create “${esc(query)}”</span></div>`;
+
+function tiles() {
+  if (!query) return [...stars, ...autos].map(i => tile(i));
+  const found = matches();
+  const exact = found.some(i => plain(PROJECTS[i].name) === plain(query));
+  const list = found.slice(0, exact ? SLOTS : SLOTS - 1).map((i, n) => tile(i, n === 0));
+  if (!exact) list.push(newTile(!found.length));
+  return list.reverse(); // the best match sits next to the field
+}
+const column = d =>
+  `<section class="day ${d === end ? 'yesterday' : ''}" data-day="${d}"><h2>${label(d)}</h2><div class="hours">${dayTotal(d)}h</div><div class="pile">${blocks(d, -40)}</div></section>`;
+
+function render() {
+  if (entries.some(e => e.project === PROJECTS.length)) {
+    const used = [...stars, ...autos].map(i => PROJECTS[i].color);
+    PROJECTS.push({ name: query, color: PALETTE.find(c => !used.includes(c)) || PALETTE[0], days: 1 });
+  }
+  if (entries.length > seen) query = '';
+  seen = entries.length;
+  if ($('find').value.trim() !== query) $('find').value = query;
+  $('total').textContent = sum(shown) + 'h';
+  $('range').textContent = RANGE.formatRange(dateOf(end - 6), dateOf(end));
+  $('next').disabled = $('back').hidden = end === YESTERDAY;
+  $('projects').className = 'projects' + (query ? ' search' : '');
+  $('projects').innerHTML = tiles().join('');
+  const target = end === YESTERDAY ? 'yesterday' : label(end);
+  $('hint').textContent = query
+    ? `Press Enter to add 2h to ${target} with the outlined project.` : `Drag onto a day to add 2h, or click to add 2h to ${target}.`;
+  $('week').innerHTML = Array.from({ length: 7 }, (_, i) => column(end - 6 + i)).join('');
+  $('today').innerHTML = column(TODAY);
+}
+
+// Animations. render() rebuilds the page; draw() compares before and after, and plays the difference.
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+const BOUNCE = 'cubic-bezier(.3,1.4,.5,1)', GLIDE = 'cubic-bezier(.2,.8,.2,1)';
+const snapshot = (selector, key) => new Map([...document.querySelectorAll(selector)].map(el => [el.dataset[key], { el, box: el.getBoundingClientRect() }]));
+const slideFrom = (el, dy, duration, easing) => { if (Math.abs(dy) > 1) el.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration, easing }); };
+// A copy that floats above the page, so scrolling areas don't clip it
+function ghost(el, frames, options) {
+  const copy = el.cloneNode(true);
+  copy.removeAttribute('data-entry');
+  copy.inert = true;
+  Object.assign(copy.style, { position: 'fixed', zIndex: 8, pointerEvents: 'none', margin: 0 });
+  document.body.append(copy);
+  copy.animate(frames, { fill: 'both', ...options }).onfinish = () => copy.remove();
+}
+const place = b => ({ left: b.left + 'px', top: b.top + 'px', width: b.width + 'px', height: b.height + 'px' });
+
+function draw() {
+  const blocksBefore = snapshot('.day [data-entry]', 'entry');
+  const tilesBefore = snapshot('#projects [data-project]', 'project');
+  const totalsBefore = new Map([...document.querySelectorAll('.day')].map(el => [el.dataset.day, el.querySelector('.hours').textContent]));
+  const first = !totalsBefore.size;
+  render();
+  if (first || calm.matches) return;
+
+  for (const [id, { el, box }] of snapshot('#projects [data-project]', 'project')) {
+    const old = tilesBefore.get(id);
+    if (old) slideFrom(el, old.box.top - box.top, 220, GLIDE);
+    else el.animate([{ opacity: 0, transform: 'scale(.94)' }, { opacity: 1, transform: 'none' }], { duration: 180, easing: GLIDE });
+  }
+  if (slide) {
+    $('week').animate([{ opacity: 0, transform: `translateX(${slide * 80}px)` }, { opacity: 1, transform: 'none' }], { duration: 300, easing: GLIDE });
+    return;
+  }
+  const blocksAfter = snapshot('.day [data-entry]', 'entry');
+  for (const [id, { el, box }] of blocksAfter) {
+    const old = blocksBefore.get(id), entry = entries.find(e => e.id === +id);
+    const isDropped = dragged && (dragged.entry ? dragged.entry === id : !old && entry.project === +dragged.project);
+    if (isDropped) {
+      el.animate([{ transform: 'scale(1.08)' }, { transform: 'none' }], { duration: 320, easing: BOUNCE });
+    } else if (old) {
+      // Piles stand on the floor, so follow the bottom edge
+      if (Math.abs(old.box.left - box.left) < 1) slideFrom(el, old.box.bottom - box.bottom, resizing ? 90 : 360, resizing ? GLIDE : BOUNCE);
+    } else if (dragged) {
+      // The second half of a split block starts from where the whole block's top was
+      const outer = [...blocksBefore].find(([other, b]) => blocksAfter.has(other) && b.box.height > blocksAfter.get(other).box.height + 1);
+      if (outer) slideFrom(el, outer[1].box.top - box.top, 360, BOUNCE);
+    } else {
+      // Added with a click or Enter: fly over from the project tile
+      const tile = tilesBefore.get(String(entry.project));
+      if (!tile) continue;
+      ghost(el, [place(tile.box), place(box)], { duration: 420, easing: GLIDE });
+      el.animate([{ opacity: 0 }, { opacity: 0 }], { duration: 420 });
+    }
+  }
+  for (const [id, { el, box }] of blocksBefore) {
+    if (!blocksAfter.has(id)) ghost(el, [{ ...place(box), opacity: 1, transform: 'none' }, { ...place(box), opacity: 0, transform: 'scale(.7)' }], { duration: 200, easing: 'ease-in' });
+  }
+  for (const el of document.querySelectorAll('.day')) {
+    const total = el.querySelector('.hours');
+    if (totalsBefore.get(el.dataset.day) !== total.textContent) {
+      total.style.transformOrigin = '0 70%';
+      total.animate([{ transform: 'scale(1.25)' }, { transform: 'none' }], { duration: 360, easing: BOUNCE });
+    }
+  }
+}
+// Fade what is being dragged, once the browser has taken its picture of it
+document.addEventListener('dragstart', ev => {
+  const el = ev.target;
+  if (!dragged) return;
+  // Settle anything still moving, so the drop position is worked out from where things really are
+  document.getAnimations().forEach(a => { if (a.effect.target?.closest('.day')) a.finish(); });
+  setTimeout(() => el.classList.add('lifted'));
+});
+document.addEventListener('dragend', () => document.querySelectorAll('.lifted').forEach(el => el.classList.remove('lifted')));
+
+// Export
+const now = dateOf(TODAY), year = now.getFullYear(), month = now.getMonth();
+const monday = TODAY - (now.getDay() + 6) % 7;
+const PERIODS = {
+  'Last week': [monday - 7, monday - 1],
+  'This month': [dayNumber(year, month, 1), TODAY],
+  'Last month': [dayNumber(year, month - 1, 1), dayNumber(year, month, 0)],
+  'This year': [dayNumber(year, 0, 1), TODAY],
+};
+const period = () => $('from').value && $('to').value ? [fromIso($('from').value), fromIso($('to').value)] : [0, -1];
+// One row per project per day, even if the time is in several blocks
+function exportRows() {
+  const [from, to] = period(), rows = new Map();
+  for (const { day, project, hours } of entries) {
+    if (day < from || day > to) continue;
+    const key = day + ',' + project;
+    if (!rows.has(key)) rows.set(key, { day, project, hours: 0 });
+    rows.get(key).hours += hours;
+  }
+  return [...rows.values()].sort((a, b) => a.day - b.day || PROJECTS[a.project].name.localeCompare(PROJECTS[b.project].name));
+}
+function showExport() {
+  const [from, to] = period(), rows = exportRows();
+  $('presets').innerHTML = Object.entries(PERIODS).map(([name, [a, b]]) =>
+    `<button data-period="${name}" aria-pressed="${a === from && b === to}">${name}</button>`).join('');
+  $('summary').textContent = from > to ? 'Choose a start date before the end date.'
+    : rows.length ? `${rows.reduce((n, r) => n + r.hours, 0)}h across ${new Set(rows.map(r => r.project)).size} projects` : 'No time logged in this period.';
+  $('download').disabled = !rows.length;
+}
+function setPeriod(name) {
+  [$('from').value, $('to').value] = PERIODS[name].map(toIso);
+  showExport();
+}
+$('export').addEventListener('click', () => { setPeriod('Last week'); $('export-box').showModal(); });
+$('export-cancel').addEventListener('click', () => $('export-box').close());
+$('presets').addEventListener('click', ev => {
+  const name = ev.target.dataset.period;
+  if (!name) return;
+  setPeriod(name);
+  document.querySelector(`[data-period="${name}"]`).focus();
+});
+for (const id of ['from', 'to']) $(id).addEventListener('input', showExport);
+$('download').addEventListener('click', () => {
+  const rows = exportRows(), totals = new Map();
+  for (const { project, hours } of rows) totals.set(project, (totals.get(project) || 0) + hours);
+  const serial = d => (Date.UTC(2026, 11, 17) - Date.UTC(1899, 11, 30)) / 864e5 + d; // how Excel counts days
+  const sorted = [...totals].sort((a, b) => b[1] - a[1]);
+  const blob = makeXlsx([
+    { name: 'Time', widths: [14, 32, 10], rows: [['Date', 'Project', 'Hours'], ...rows.map(r => [{ date: serial(r.day) }, PROJECTS[r.project].name, r.hours])] },
+    { name: 'Totals', widths: [32, 10], rows: [['Project', 'Hours'], ...sorted.map(([p, hours]) => [PROJECTS[p].name, hours]),
+      ['Total', { formula: `SUM(B2:B${sorted.length + 1})`, value: sorted.reduce((n, [, hours]) => n + hours, 0) }]] },
+  ]);
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = `yesterdid ${$('from').value} to ${$('to').value}.xlsx`;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+  $('export-box').close();
+});
+
+function toggleStar(i) {
+  if (stars.includes(i)) {
+    stars = stars.filter(s => s !== i);
+    autos.unshift(i); // it keeps a tile until the next daily refresh
+  } else if (stars.length === SLOTS) {
+    replacing = i;
+    $('full-title').textContent = `Make room for ${PROJECTS[i].name}`;
+    $('choices').innerHTML = stars.map(s =>
+      `<button class="project swap" data-replace="${s}" style="--c:${PROJECTS[s].color}">${esc(PROJECTS[s].name)}<small>Take off</small></button>`).join('');
+    $('full').showModal();
+    return; // the search stays as it was, in case of Cancel
+  } else {
+    stars.push(i);
+    if (autos.includes(i)) autos = autos.filter(a => a !== i);
+    else autos.splice(autos.indexOf(autos.reduce((a, b) => PROJECTS[b].days <= PROJECTS[a].days ? b : a)), 1);
+  }
+  query = '';
+}
+
+$('prev').addEventListener('click', () => goTo(end - 7));
+$('next').addEventListener('click', () => goTo(end + 7));
+$('back').addEventListener('click', () => goTo(YESTERDAY));
+$('range').addEventListener('click', () => {
+  $('goto').max = toIso(YESTERDAY);
+  $('goto').value = toIso(end);
+  $('goto').showPicker();
+});
+$('goto').addEventListener('change', ev => {
+  if (ev.target.value) goTo(fromIso(ev.target.value));
+});
+$('find').addEventListener('input', ev => { query = ev.target.value.trim(); draw(); });
+document.addEventListener('keydown', ev => {
+  if (document.querySelector('dialog[open]')) return; // dialogs handle their own keys
+  if (!ev.target.matches('input') && !ev.metaKey && !ev.ctrlKey && !ev.altKey) {
+    if (ev.key === 'ArrowLeft') return goTo(end - 7);
+    if (ev.key === 'ArrowRight') return goTo(end + 7);
+  }
+  if (ev.key === 'Escape') { query = ''; $('find').value = ''; draw(); }
+  else if (ev.key === 'Enter' && ev.target.id === 'find' && query) document.querySelector('.best .name').click();
+  else if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.matches('.name')) { ev.preventDefault(); ev.target.click(); }
+});
+// Capture phase, so a click on a star doesn't also count as a click on its tile.
+document.addEventListener('click', ev => {
+  const el = ev.target.closest('[data-star],[data-replace],#cancel');
+  if (!el) return;
+  ev.stopPropagation();
+  if (el.dataset.star) toggleStar(+el.dataset.star);
+  else {
+    if (el.dataset.replace) {
+      stars[stars.indexOf(+el.dataset.replace)] = replacing;
+      query = '';
+    }
+    $('full').close();
+  }
+  draw();
+  document.querySelector(`[data-star="${el.dataset.star}"]`)?.focus();
+}, true);
+
+draw();
+$('scroller').scrollLeft = $('scroller').scrollWidth; // narrow screens start at yesterday
+</script>
+</body>
+</html>

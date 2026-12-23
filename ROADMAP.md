@@ -1,22 +1,38 @@
 # Roadmap
 
-## 1. Mockups (now)
+## 1. Mockups (done)
 
-- [x] Compare three mockups of the main screen
-- [x] Pick one: A, the week view
-- [x] Choose the look: A2b, stacked days with the project list on the right
-- [ ] Decide how projects are managed
+- [x] Main screen: the week as stacked days, with the project list on the right
+- [x] Projects: 7 tiles, favourites, and one field to find or create
+- [x] Blocks: add, resize, move, reorder, split, delete
+- [x] Moving through the dates
+- [x] Excel export
+- [x] Animations
 
-## 2. Static page
+The reference is [mockups/projects.html](mockups/projects.html).
 
-- [ ] Projects: add, rename, colour, archive
-- [ ] Entries: drag to add 2h, resize, move, delete
-- [ ] Browse earlier days
-- [ ] Totals per day and per project
+## 2. First version: the static page (next)
+
+### 2a. Usable every day
+
+- [ ] The mockup's screen, with real dates and starting empty
 - [ ] Save in the browser
-- [ ] Export and import as JSON
+- [ ] Undo
+- [ ] Back up to a JSON file, and restore from it
+- [ ] Automatic tests for the main actions
 
-**Done when** we have used it for real for a couple of weeks and are happy with it.
+### 2b. Projects panel
+
+- [ ] Rename, change colour, close and reopen projects
+- [ ] Reorder favourites
+- [ ] Deal with colour clashes
+
+### 2c. Use it for real
+
+- [ ] Two weeks of daily use, then fix what annoys us
+- [ ] Decide what the big column shows on a Monday: Sunday, or the last working day
+
+**Done when** we use it daily without wanting to go back to the old way.
 
 ## 3. Python server
 
@@ -29,4 +45,4 @@
 - Accounts
 - Sharing
 - Notes on entries
-- CSV export and reports
+- A layout designed for phones, including touch
