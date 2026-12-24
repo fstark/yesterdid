@@ -19,8 +19,8 @@ An app for the iPad's home screen, in English and French, with the data saved on
 
 ## 3. Python server
 
-- [ ] Store data on the server
-- [ ] Import data from the static page
+- [ ] Automatic backup to the server, and getting it back
+- [ ] A daily copy of the server's data on another machine
 - [ ] Sync between devices
 
 ## 4. Maybe later
