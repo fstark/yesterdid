@@ -303,6 +303,87 @@ def test_a_favourite_with_a_colour_already_in_the_list(start):
     assert len(set(colors)) == 4
 
 
+NINE = tuple(f"P{i}" for i in range(9))
+BUSY = [(p, d, 0.5) for p in NINE[:7] for d in ("2026-12-14", "2026-12-15", "2026-12-16")]
+
+
+def test_a_new_project_keeps_a_place_for_a_week(start):
+    app = start(data=sample(BUSY, stars=["P0"], projects=NINE))
+    app.add("Kitchen")
+    assert "Kitchen" in app.tiles() and "P0" in app.tiles() and len(app.tiles()) == 7
+    app.page.clock.set_fixed_time(datetime(2026, 12, 29, 10, 0))
+    app.reload()
+    assert "Kitchen" in app.tiles()
+    app.page.clock.set_fixed_time(datetime(2026, 12, 30, 10, 0))
+    app.reload()
+    assert sorted(app.tiles()) == sorted(NINE[:7])
+
+
+def test_new_projects_take_three_places_at_most(start):
+    app = start(data=sample(BUSY, projects=NINE))
+    for name in ("New 1", "New 2", "New 3", "New 4"):
+        app.add(name)
+    assert [n for n in app.tiles() if n.startswith("New")] == ["New 2", "New 3", "New 4"]
+
+
+def test_all_projects(start):
+    app = start(data=sample(BUSY + [("P8", "2026-10-01", 1)], projects=NINE))
+    app.page.click('[data-list="all"]')
+    assert len(app.tiles()) == 9
+    assert app.page.locator("#projects h3").all_inner_texts() == ["Last 30 days", "Earlier"]
+    app.drag(app.tile("P8"), app.column(MON))
+    assert app.day(MON) == [("P8", 2)]
+    assert app.tiles()[0] == "P8"  # the last one used
+    app.tile("P7").locator(".name").click()
+    assert app.day(TODAY) == [("P7", 2)]
+    app.page.click('[data-order="byName"]')
+    assert app.tiles() == list(NINE)
+    app.page.click('[data-list="mine"]')
+    assert len(app.tiles()) == 7
+
+
+def test_no_need_for_all_projects_when_they_fit(start):
+    app = start(data=sample([]))
+    assert not app.page.locator("#which-list").is_visible()
+
+
+def test_themes(start):
+    app = start(data=sample(BUSY, projects=NINE))
+    open_panel(app, "P7")
+    app.page.fill("#new-theme", "Home")
+    app.page.press("#new-theme", "Enter")
+    app.page.fill("#new-theme", "Music & co")
+    app.page.locator(".row", has_text="P8").click()  # ends the typing too
+    app.page.click('[data-theme="Home"]')
+    app.page.click("#panel > [data-close]")
+    app.page.click('[data-list="all"]')
+    app.page.click('[data-order="themes"]')
+    assert app.page.locator("#projects h3").all_inner_texts() == ["Home", "Music & co", "No theme"]
+    assert app.tiles()[:3] == ["P7", "P8", "P7"]  # under each of its themes
+    app.page.fill("#find", "music")
+    assert app.tiles() == ["Create “music”", "P7"]
+    app.reload()
+    assert app.page.evaluate("projectById('p7').themes") == ["Home", "Music & co"]
+
+
+@pytest.mark.parametrize("extra", [{"themes": "Home"}, {"themes": [1]}, {"created": "yesterday"}])
+def test_wrong_themes_or_dates_are_refused(start, extra):
+    data = sample([])
+    app = start()
+    assert app.page.evaluate("d => isValid(d)", data)
+    data["projects"][0].update(extra)
+    assert not app.page.evaluate("d => isValid(d)", data)
+
+
+@pytest.mark.parametrize("locale", ["en-GB", "fr-FR"])
+def test_the_list_of_all_projects_fits_its_column(start, locale):
+    data = sample(BUSY, projects=NINE)
+    data["projects"][0]["themes"] = ["Home"]
+    app = start(data=data, locale=locale)
+    app.page.click('[data-list="all"]')
+    assert app.page.evaluate("[...document.querySelectorAll('.switch')].every(el => el.scrollWidth <= el.clientWidth)")
+
+
 # ---- Dates
 
 def test_moving_through_the_dates(start):
@@ -549,6 +630,19 @@ def test_by_touch(start, engine):
     app.block(TODAY, "Garden").locator(".del").tap()
     app.tile("Admin").locator(".name").tap()
     assert app.day(TODAY) == [("Acme", 2), ("Acme", 2), ("Admin", 2)]
+
+    # In the list of all projects, up scrolls and sideways takes the project
+    for i in range(20):
+        app.add(f"New {i}")
+        app.page.evaluate("change(() => { liveEntries().at(-1).deleted = true; })")
+    app.page.locator('[data-list="all"]').tap()
+    before = app.page.evaluate("liveEntries().length")
+    swipe(app.page.locator("#projects .project").nth(6), lambda x: x + 4, lambda y: y - 200)
+    app.page.wait_for_function("document.querySelector('#projects').scrollTop > 50")
+    assert app.page.evaluate("liveEntries().length") == before
+    monday = app.column(MON).bounding_box()
+    swipe(app.page.locator("#projects .project").nth(9), lambda x: monday["x"] + 40, lambda y: y + 30)
+    assert len(app.day(MON)) == 1
 
 
 # ---- Offline

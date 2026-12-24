@@ -45,9 +45,9 @@ function startDrag(ev) {
   root.setPointerCapture(ev.pointerId); // stays put while the page is redrawn
 }
 const zoneAt = ev => document.elementFromPoint(ev.clientX, ev.clientY)?.closest('[data-day]');
-// A favourite dragged over another one changes places in the list
+// A favourite dragged over another one changes places in the list of 7
 function starSpot(ev) {
-  if (!dragged.project || dragged.project === 'new' || query || projectById(dragged.project).star === null) return null;
+  if (!dragged.project || dragged.project === 'new' || query || showsAll() || projectById(dragged.project).star === null) return null;
   const el = document.elementFromPoint(ev.clientX, ev.clientY)?.closest('#projects [data-project]');
   if (!el || el === dragged.el || projectById(el.dataset.project).star === null) return null;
   const box = el.getBoundingClientRect();
@@ -102,7 +102,12 @@ document.addEventListener('pointermove', ev => {
     if (next !== entry.hours) { entry.hours = next; draw({ quick: true }); }
     return;
   }
-  if (press && !dragged && Math.hypot(ev.clientX - press.x, ev.clientY - press.y) > 5) startDrag(ev);
+  if (press && !dragged && Math.hypot(ev.clientX - press.x, ev.clientY - press.y) > 5) {
+    // In the list of all projects, a finger going up or down scrolls; going sideways, towards the days, it takes the project
+    const scrolls = ev.pointerType === 'touch' && press.el.closest('.all #projects') && Math.abs(ev.clientY - press.y) > Math.abs(ev.clientX - press.x);
+    if (scrolls) press = null;
+    else startDrag(ev);
+  }
   if (dragged) moveDrag(ev);
 });
 document.addEventListener('pointerup', ev => {

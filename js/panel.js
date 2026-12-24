@@ -13,6 +13,7 @@ function freeColor(id) {
   return PALETTE.find(color => !used.includes(color));
 }
 
+const themeButton = (name, on) => `<button data-theme="${esc(name)}" aria-pressed="${on}">${esc(name)}</button>`;
 function projectRow(p) {
   const entries = liveEntries().filter(e => e.project === p.id), open = editing === p.id;
   const last = entries.reduce((day, e) => e.day > day ? e.day : day, '');
@@ -27,6 +28,8 @@ function projectRow(p) {
     <div class="swatches" role="group" aria-label="${t('color')}">${PALETTE.map((color, i) =>
       `<button data-color="${color}" style="--c:${color}" aria-pressed="${color === p.color}" aria-label="${esc(t('color') + ' ' + (i + 1) + (inUse.has(color) ? ', ' + inUse.get(color) : ''))}">${color === p.color ? '✓' : inUse.has(color) ? '•' : ''}</button>`).join('')}</div>
     <p>${twin ? esc(t('twin', { name: twin.name })) : t('dots')}</p>
+    <div class="themes" role="group" aria-label="${t('themes')}">${themeNames().sort((a, b) => a.localeCompare(b, locale)).map(name =>
+      themeButton(name, themesOf(p).includes(name))).join('')}<input id="new-theme" maxlength="30" autocomplete="off" enterkeyhint="done" placeholder="${t('newTheme')}" aria-label="${t('newTheme')}"></div>
     <div class="acts">${at < 0 ? '' : act('moveUp', at === 0) + act('moveDown', at === stars.length - 1)}${p.closed ? act('reopen') : act('closeProject')}${entries.length ? '' : act('deleteProject')}</div>
   </div></li>`;
 }
@@ -55,7 +58,7 @@ $('open-panel').addEventListener('click', () => {
   $('panel').showModal();
 });
 $('list').addEventListener('click', ev => {
-  const el = ev.target.closest('[data-edit],[data-color],[data-act]');
+  const el = ev.target.closest('[data-edit],[data-color],[data-theme],[data-act]');
   if (!el) return;
   const id = editing, row = `[data-edit="${id}"]`;
   if (el.dataset.edit) {
@@ -65,6 +68,9 @@ $('list').addEventListener('click', ev => {
     document.querySelector('.editor')?.scrollIntoView({ block: 'nearest' });
   } else if (el.dataset.color) {
     changeProject(() => { projectById(id).color = el.dataset.color; }, `[data-color="${el.dataset.color}"]`);
+  } else if (el.dataset.theme) {
+    const { theme } = el.dataset;
+    changeProject(() => setTheme(id, theme, !themesOf(projectById(id)).includes(theme)), `[data-theme="${CSS.escape(theme)}"]`);
   } else if (el.dataset.act === 'closeProject') {
     changeProject(() => Object.assign(projectById(id), { closed: true, star: null }), row);
   } else if (el.dataset.act === 'reopen') {
@@ -77,8 +83,17 @@ $('list').addEventListener('click', ev => {
     changeProject(() => moveStar(id, stars[stars.indexOf(id) + (up ? -1 : 1)], !up), `[data-act="${el.dataset.act}"]:enabled`);
   }
 });
-// The panel isn't rebuilt after a new name: that would lose the tap that ended the typing
+// The panel isn't rebuilt after typing a name or a theme: that would lose the tap that ended the typing
 $('list').addEventListener('change', ev => {
+  if (ev.target.id === 'new-theme') {
+    const typed = ev.target.value.trim(), name = themeNames().find(other => plain(other) === plain(typed)) ?? typed;
+    ev.target.value = '';
+    if (!name) return;
+    change(() => setTheme(editing, name, true));
+    document.querySelector(`#list [data-theme="${CSS.escape(name)}"]`)?.remove();
+    ev.target.insertAdjacentHTML('beforebegin', themeButton(name, true));
+    return draw();
+  }
   if (ev.target.id !== 'rename') return;
   const project = projectById(editing), name = ev.target.value.trim();
   if (name && !sameName(name, editing)) {

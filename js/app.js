@@ -4,6 +4,7 @@ const HOUR = matchMedia('(any-pointer: coarse)').matches ? 48 : 40; // height of
 let active = today(); // the big column, where a tapped project goes
 let last = today(); // the last of the days shown
 let count = 7, query = '';
+let all = false, order = 'recent'; // the list of projects: the 7 tiles or all of them, and in which order
 
 // As many days as fit, from 3 to 7. The big column takes 1.8 times the width of the others.
 function fit() {
@@ -18,15 +19,16 @@ function matches() {
   const q = plain(query), rank = ranking();
   const score = p => {
     const name = plain(p.name);
-    return name.startsWith(q) ? 3 : name.includes(' ' + q) ? 2 : name.includes(q) ? 1 : 0;
+    return name.startsWith(q) ? 4 : name.includes(' ' + q) ? 3 : name.includes(q) ? 2 : themesOf(p).some(theme => plain(theme).startsWith(q)) ? 1 : 0;
   };
   return liveProjects().filter(p => !p.closed && score(p)).sort((a, b) => score(b) - score(a) || rank.indexOf(a.id) - rank.indexOf(b.id));
 }
 function tile(project, best) {
   const name = esc(project.name), starred = project.star !== null;
   const hours = sumHours(liveEntries().filter(e => e.project === project.id && isShown(e.day)));
+  const note = isNew(project) ? t('newProject') : hours ? showHours(hours) : '';
   return `<div class="project${best ? ' best' : ''}" data-project="${project.id}" style="--c:${project.color}"><span class="name" role="button" tabindex="0">${name}</span>${
-    hours ? `<small>${showHours(hours)}</small>` : ''}<button class="star" data-star="${project.id}" aria-pressed="${starred}" aria-label="${esc(t('favourite', { name: project.name }))}">${starred ? '★' : '☆'}</button></div>`;
+    note && `<small>${note}</small>`}<button class="star" data-star="${project.id}" aria-pressed="${starred}" aria-label="${esc(t('favourite', { name: project.name }))}">${starred ? '★' : '☆'}</button></div>`;
 }
 const closedNamed = name => liveProjects().find(p => p.closed && plain(p.name) === plain(name));
 function newProject() {
@@ -35,7 +37,26 @@ function newProject() {
   old.closed = false;
   return old.id;
 }
+const openProjects = () => liveProjects().filter(p => !p.closed);
+const showsAll = () => all && !query && openProjects().length > SLOTS;
+const orders = () => ['recent', 'newest', 'byName', ...themeNames().length ? ['themes'] : []];
+const currentOrder = () => orders().includes(order) ? order : 'recent';
+// All the projects, as [title, projects]. One with several themes is under each of them.
+function sections() {
+  const list = openProjects(), byName = (a, b) => a.name.localeCompare(b.name, locale), by = currentOrder();
+  if (by === 'byName') return [['', list.sort(byName)]];
+  if (by === 'themes') {
+    return [...themeNames().sort((a, b) => a.localeCompare(b, locale)).map(name => [name, list.filter(p => themesOf(p).includes(name)).sort(byName)]),
+      [t('noTheme'), list.filter(p => !themesOf(p).length).sort(byName)]];
+  }
+  const days = new Map(list.map(p => [p.id, by === 'newest' ? p.created ?? '' : '']));
+  if (by === 'recent') for (const e of liveEntries()) if (e.day > (days.get(e.project) ?? e.day)) days.set(e.project, e.day);
+  const day = p => days.get(p.id), age = p => day(p) ? daysBetween(day(p), today()) : Infinity;
+  list.reverse().sort((a, b) => day(a) < day(b) ? 1 : day(a) > day(b) ? -1 : 0); // the latest created first when equal
+  return [[t('last7'), list.filter(p => age(p) < 7)], [t('last30'), list.filter(p => age(p) >= 7 && age(p) < 30)], [t('before'), list.filter(p => age(p) >= 30)]];
+}
 function tiles() {
+  if (showsAll()) return sections().filter(([, list]) => list.length).flatMap(([title, list]) => [title && `<h3>${esc(title)}</h3>`, ...list.map(p => tile(p))]);
   if (!query) return tileIds().map(id => tile(projectById(id)));
   const found = matches(), exact = found.some(p => plain(p.name) === plain(query));
   const list = found.slice(0, exact ? SLOTS : SLOTS - 1).map((p, n) => tile(p, n === 0));
@@ -50,6 +71,8 @@ function block(entry) {
 }
 const column = day => `<section class="day${day === active ? ' big' : ''}" data-day="${day}"><h2><button class="day-name" aria-pressed="${day === active}">${esc(dayTitle(day))}</button></h2><div class="day-hours">${showHours(dayTotal(day))}</div><div class="pile">${entriesOf(day).map(block).join('')}</div></section>`;
 
+const choice = (kind, value, text, pressed) => `<button data-${kind}="${value}" aria-pressed="${pressed}">${esc(text)}</button>`;
+
 function render() {
   count = fit();
   if (active < firstShown()) last = addDays(active, count - 1); // fewer days fit now: keep the big one
@@ -62,9 +85,15 @@ function render() {
   $('back').hidden = active === today();
   $('undo').disabled = !undoable.length;
   $('redo').disabled = !redoable.length;
-  const list = tiles();
+  const list = tiles(), scrolled = $('projects').scrollTop;
+  $('which-list').hidden = openProjects().length <= SLOTS;
+  $('which-list').innerHTML = choice('list', 'mine', t('mine', { n: SLOTS }), !all) + choice('list', 'all', t('all', { n: openProjects().length }), all);
+  $('order').hidden = !showsAll();
+  $('order').innerHTML = orders().map(name => choice('order', name, t(name), name === currentOrder())).join('');
+  document.querySelector('.side').classList.toggle('all', showsAll());
   $('projects').className = query ? 'search' : '';
   $('projects').innerHTML = list.length ? list.join('') : `<p class="empty">${t('empty')}</p>`;
+  if (showsAll()) $('projects').scrollTop = scrolled;
   $('hint').textContent = query ? t('hintFind') : !list.length ? ''
     : `${active === yesterday() ? t('hintYesterday') : active === today() ? t('hintToday') : t('hintDay', { day: shortDay(active) })} ${t('hintPick')}`;
   const days = Array.from({ length: count }, (_, i) => addDays(firstShown(), i));
@@ -173,7 +202,7 @@ function toggleStar(id) {
   change(() => setStar(id, project.star === null));
   query = '';
   draw();
-  document.querySelector(`[data-star="${id}"]`)?.focus();
+  document.querySelector(`[data-star="${id}"]`)?.focus({ preventScroll: true });
   if (projectById(id).star !== null) checkColor(id);
 }
 
@@ -193,6 +222,16 @@ document.addEventListener('click', ev => {
     if (el.dataset.day !== active) goTo(el.dataset.day);
     if (!ev.detail) document.querySelector('.big .day-name').focus(); // from the keyboard
   } else dropTime({ project: el.dataset.project }, active, {}, el.getBoundingClientRect(), 420);
+});
+// Which projects are listed, and in which order
+document.querySelector('.side').addEventListener('click', ev => {
+  const el = ev.target.closest('[data-list],[data-order]');
+  if (!el) return;
+  if (el.dataset.list) { all = el.dataset.list === 'all'; query = ''; }
+  else order = el.dataset.order;
+  $('projects').scrollTop = 0;
+  draw();
+  document.querySelector(el.dataset.list ? `[data-list="${el.dataset.list}"]` : `[data-order="${el.dataset.order}"]`).focus();
 });
 $('prev').addEventListener('click', goEarlier);
 $('next').addEventListener('click', goLater);
