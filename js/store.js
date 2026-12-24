@@ -1,11 +1,13 @@
 'use strict';
 // The data, where it is saved, undo and redo. Nothing here knows about the screen.
 //
-// project: { id, name, color, star, closed, deleted, updatedAt }   star: place among the favourites, or null
+// project: { id, name, color, star, closed, deleted, updatedAt, created, themes }   star: place among the favourites, or null
+//          created: the day, and themes: a list of names; both missing from projects made before 0.2.1
 // entry:   { id, project, day, hours, position, deleted, updatedAt }   day: 'YYYY-MM-DD'; position: order in the day
 // Records are marked as deleted, never removed, so that devices can be kept in sync later.
 
 const KEY = 'yesterdid', SLOTS = 7, STEP = 0.5, DROP_HOURS = 2, DAY_HOURS = 24;
+const NEW_DAYS = 7, NEW_PLACES = 3; // how long new projects keep a tile, and how many at once
 const PALETTE = '#ffb8a3 #ffe07a #9fd0ff #cdb8ff #9fe3c0 #ffbfe0 #c9dd8a #e3cbb0 #9fe0e6'.split(' ');
 
 // ---- Days, as 'YYYY-MM-DD': they sort and compare as text
@@ -32,7 +34,8 @@ function isValid(d) {
   const known = new Set(d.projects.map(p => p?.id));
   return known.size === d.projects.length && new Set(d.entries.map(e => e?.id)).size === d.entries.length
     && d.projects.every(p => id(p.id) && typeof p.name === 'string' && p.name && /^#[0-9a-f]{6}$/i.test(p.color)
-      && (p.star === null || Number.isFinite(p.star)))
+      && (p.star === null || Number.isFinite(p.star)) && (p.created === undefined || day(p.created))
+      && (p.themes === undefined || Array.isArray(p.themes) && p.themes.every(name => typeof name === 'string' && name)))
     && d.entries.every(e => id(e.id) && known.has(e.project) && day(e.day) && Number.isFinite(e.position)
       && e.hours > 0 && e.hours <= DAY_HOURS && Number.isInteger(e.hours / STEP));
 }
@@ -125,8 +128,11 @@ function travel(from, to) {
   return [...days];
 }
 
-// ---- The 7 tiles: favourites in their order, then the projects used on the most different days lately
+// ---- The 7 tiles: favourites in their order, then new projects and those used on the most different days lately
 const favourites = () => liveProjects().filter(p => p.star !== null && !p.closed).sort((a, b) => a.star - b.star);
+const isNew = p => Boolean(p.created) && daysBetween(p.created, today()) < NEW_DAYS;
+// The latest first. Projects are stored in the order they were created.
+const newProjects = () => liveProjects().filter(p => !p.closed && p.star === null && isNew(p)).slice(-NEW_PLACES).reverse();
 function ranking() {
   const since = addDays(today(), -30), used = new Map();
   for (const e of liveEntries()) {
@@ -136,13 +142,15 @@ function ranking() {
     if (e.day > use.last) use.last = e.day;
   }
   const recent = p => used.get(p.id)?.recent.size ?? 0, last = p => used.get(p.id)?.last ?? '';
+  const fresh = newProjects();
   return liveProjects().filter(p => !p.closed)
-    .sort((a, b) => recent(b) - recent(a) || (last(a) < last(b) ? 1 : last(a) > last(b) ? -1 : 0)).map(p => p.id);
+    .sort((a, b) => fresh.includes(b) - fresh.includes(a) || recent(b) - recent(a) || (last(a) < last(b) ? 1 : last(a) > last(b) ? -1 : 0)).map(p => p.id);
 }
 // After any change: drop what no longer belongs, make room for favourites, fill the gaps. The rest stays in place.
 function settleTiles() {
   const stars = favourites().map(p => p.id), rank = ranking(), room = Math.max(0, SLOTS - stars.length);
   let ids = data.autos.ids.filter(id => rank.includes(id) && !stars.includes(id));
+  for (const { id } of newProjects()) if (!ids.includes(id)) ids.push(id);
   while (ids.length > room) {
     const least = ids.reduce((a, b) => rank.indexOf(b) > rank.indexOf(a) ? b : a);
     ids = ids.filter(id => id !== least);
@@ -160,12 +168,15 @@ function refreshTiles() {
 }
 const tileIds = () => [...favourites().map(p => p.id), ...data.autos.ids];
 
+const themesOf = p => p.themes ?? [];
+const themeNames = () => [...new Set(liveProjects().flatMap(themesOf))];
+
 // ---- What the user can do. Call these inside change().
 function createProject(name) {
   const count = (list, color) => list.filter(p => p.color === color).length;
   const tiles = tileIds().map(projectById), all = liveProjects();
   const color = PALETTE.reduce((a, b) => (count(tiles, b) - count(tiles, a) || count(all, b) - count(all, a)) < 0 ? b : a);
-  const project = { id: newId(), name, color, star: null, closed: false, deleted: false };
+  const project = { id: newId(), name, color, star: null, closed: false, deleted: false, created: today(), themes: [] };
   data.projects.push(project);
   return project.id;
 }
@@ -214,6 +225,10 @@ function setStar(id, starred) {
     project.star = null;
     data.autos.ids.unshift(id); // it keeps a tile until the next daily refresh
   }
+}
+function setTheme(id, name, on) {
+  const project = projectById(id), others = themesOf(project).filter(other => other !== name);
+  project.themes = on ? [...others, name] : others;
 }
 function replaceStar(oldId, newOne) {
   projectById(newOne).star = projectById(oldId).star;

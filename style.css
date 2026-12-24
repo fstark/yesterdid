@@ -30,7 +30,7 @@ header{display:flex;flex-wrap:wrap;align-items:center;gap:4px 20px;padding:20px 
 
 /* Days */
 main{display:grid;grid-template-columns:minmax(0,1fr) 220px;gap:10px}
-#week{display:grid;gap:10px}
+#week{display:grid;gap:10px;align-self:start}
 .day{display:flex;flex-direction:column;min-height:620px;border-radius:20px;background:var(--card);padding:14px 8px 8px}
 .day h2{font-size:15px;padding:0 6px}
 .day-name{font-weight:inherit;text-align:left;white-space:nowrap}
@@ -58,6 +58,19 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 220px;gap:10px}
 .star:hover,.star[aria-pressed=true]{opacity:1}
 .best{box-shadow:0 0 0 3px var(--ink)}
 .new{background:var(--full);color:var(--ink);border:2px dashed var(--soft)}
+/* All of them, in a list that scrolls */
+.switch{display:flex;gap:4px;padding:4px;border-radius:14px;background:var(--card)}
+.switch button{flex:1 1 auto;min-height:36px;border-radius:10px;font-size:14px;font-weight:600}
+.switch [aria-pressed=true]{background:var(--ink);color:var(--bg)}
+#order{gap:2px;padding:0;background:none}
+#order button{padding:0 5px;font-size:13px}
+#order [aria-pressed=true]{background:var(--full);color:var(--ink)}
+.side.all{height:max(620px,calc(100dvh - 104px))}
+.all #hint{display:none}
+.all #projects{flex:1;min-height:0;height:auto;padding-bottom:28px;overflow-y:auto;overscroll-behavior:contain;border-radius:12px;-webkit-mask-image:linear-gradient(#000 calc(100% - 36px),#0000);mask-image:linear-gradient(#000 calc(100% - 36px),#0000)}
+.all .project{touch-action:pan-y}
+#projects h3{flex:none;margin:8px 0 0;padding-left:4px;color:var(--soft);font-size:14px;line-height:20px}
+#projects h3:first-child{margin-top:0}
 .empty{margin:auto 0 0;padding:16px;border:2px dashed var(--soft);border-radius:16px;color:var(--soft)}
 #find{width:100%;height:44px;margin:0;padding:0 14px;border:0;border-radius:12px;background:var(--full);-webkit-appearance:none;appearance:none}
 #find::placeholder{color:var(--soft);opacity:1}
@@ -105,13 +118,17 @@ dialog>.strong{background:var(--ink);color:var(--full)}
 .swatches{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:6px;margin-top:12px}
 .swatches button{height:44px;border-radius:12px;background:var(--c);color:#1b1a22;font-size:20px;font-weight:700}
 .swatches [aria-pressed=true]{box-shadow:0 0 0 3px var(--ink)}
+.themes{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+.themes button{min-height:44px;padding:0 14px;border-radius:22px;background:var(--bg);font-weight:600}
+.themes [aria-pressed=true]{background:var(--ink);color:var(--full)}
+.themes input{flex:1 1 140px;height:44px;padding:0 14px;border:1px solid var(--soft);border-radius:22px;background:var(--full);font-size:16px}
 .acts{display:flex;flex-wrap:wrap;gap:6px}
 .acts button{min-height:44px;padding:0 14px;border-radius:12px;background:var(--bg);font-weight:600}
 
 @media(max-width:1040px){header{column-gap:12px}h1{font-size:28px}h1 img{width:36px;height:36px;border-radius:8px}.dates{margin-left:0}.range{min-width:160px;padding:0 8px}}
 /* The logo alone where the name would push the buttons onto a second line */
 @media(min-width:561px) and (max-width:880px){header{column-gap:8px}h1 span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
-@media(max-width:700px){main{grid-template-columns:minmax(0,1fr)}.side{display:contents}#projects{order:-3}#find{order:-2}#hint{order:-1}}
+@media(max-width:700px){main{grid-template-columns:minmax(0,1fr)}.side{display:contents}#which-list{order:-5}#order{order:-4}#projects{order:-3}.all #projects{flex:none;height:360px}#find{order:-2}#hint{order:-1}}
 @media(hover:hover){
 .dates button:hover:enabled,.range:hover,.soft-button:hover:enabled{background:var(--full)}
 .day:not(.big):hover{background:var(--full);cursor:pointer}
@@ -121,6 +138,7 @@ dialog>.strong{background:var(--ink);color:var(--full)}
 /* Fingers need bigger targets than a mouse */
 @media(any-pointer:coarse){
 #projects,.project{--tile:44px}
+.switch button{min-height:44px}
 .star{width:44px}
 .block{padding:10px 6px 0 9px;line-height:17px}
 .block.half{padding:3px 36px 0 9px}
